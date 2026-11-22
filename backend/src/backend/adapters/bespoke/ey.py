@@ -8,8 +8,8 @@ from typing import Any, LiteralString, NamedTuple
 
 import httpx
 
-from backend.core import net
 from backend.adapters.base import Adapter
+from backend.core import net
 from backend.core.dates import cutoff
 from backend.core.models import Job
 from backend.core.net import Streak

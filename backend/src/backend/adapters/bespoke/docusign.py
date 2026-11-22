@@ -4,8 +4,8 @@ from typing import Any
 
 import httpx
 
-from backend.core import net
 from backend.adapters.base import Adapter, split_locations
+from backend.core import net
 from backend.core.dates import eastern_date
 from backend.core.models import Job, Raw
 

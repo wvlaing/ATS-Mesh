@@ -1,15 +1,12 @@
-import react, { reactCompilerPreset } from '@vitejs/plugin-react'
-import babel from '@rolldown/plugin-babel'
-import { defineConfig } from 'vite'
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import babel from "@rolldown/plugin-babel";
+import { defineConfig } from "vite";
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [
-    react(),
-    babel({ presets: [reactCompilerPreset()] })
-  ],
+  plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
   server: {
     // the Python server (scripts/serve.py) answers /api
-    proxy: { '/api': 'http://127.0.0.1:8000' },
-  },
-})
+    proxy: { "/api": "http://127.0.0.1:8000" }
+  }
+});

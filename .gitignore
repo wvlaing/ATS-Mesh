@@ -48,8 +48,7 @@ Thumbs.db
 # Logs
 *.log
 
-# Personal settings and data (data/examples/ stays in git)
-/data/companies.json
-/data/filters.json
+# Personal settings and data (data/defaults/ stays in git)
+/data/user/
 /data/*.db*
 /notes/

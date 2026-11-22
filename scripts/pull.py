@@ -6,13 +6,7 @@ Run it by hand or from cron / a systemd timer. The website's refresh button runs
 the same backend.core.pipeline.run().
 """
 
-from backend.core import config, pipeline
-
-
-def main() -> None:
-    config.ensure_settings()
-    pipeline.run()
-
+from backend.core import pipeline
 
 if __name__ == "__main__":
-    main()
+    pipeline.run()

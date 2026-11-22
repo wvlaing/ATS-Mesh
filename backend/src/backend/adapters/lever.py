@@ -2,8 +2,8 @@ from collections.abc import Set
 
 import httpx
 
-from backend.core import net
 from backend.adapters.base import Adapter
+from backend.core import net
 from backend.core.dates import epoch_ms_date
 from backend.core.models import Job
 

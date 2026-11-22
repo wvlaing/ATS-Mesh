@@ -1,12 +1,11 @@
 import json
 
-from backend.core.config import COMPANIES_FILE
+from backend.core.config import settings_file
 from backend.core.models import Company, Raw
 
 
 def _no_duplicates(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    """json.loads quietly keeps only the last of two identical keys, so adding a
-    company twice would look like it worked. Fail loudly instead."""
+    """json.loads silently keeps the last of two identical keys; fail instead."""
     seen: dict[str, object] = {}
     for key, value in pairs:
         if key in seen:
@@ -15,12 +14,13 @@ def _no_duplicates(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return seen
 
 
-def load_companies(path=COMPANIES_FILE) -> list[Company]:
+def load_companies() -> list[Company]:
     """companies.json is {"ats": {ats name: {company name: access info}}}.
 
-    Add "enabled": false inside a company's access block to skip it. A company name
-    is its identity in the database, so it can only be used once overall, and
-    renaming one makes its jobs look new."""
+    Set "enabled": false in a company's access block to skip it. The company name
+    is its identity in the database, so it can be used once, and renaming one
+    makes its jobs look new."""
+    path = settings_file("companies.json")
     data = json.loads(
         path.read_text(encoding="utf-8"), object_pairs_hook=_no_duplicates
     )

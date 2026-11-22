@@ -1,7 +1,8 @@
-"""
-This script will write an Excel sheet with job listings from the DB
+"""Write the jobs that pass your filters to an Excel file (default: ~/Desktop/jobs.xlsx).
 
-Run scripts/pull.py first if you want new jobs; this script never pulls anything.
+    uv run --project backend python scripts/export_xlsx.py [path]
+
+Doesn't pull anything; run scripts/pull.py first for new jobs.
 """
 
 import sys
@@ -9,14 +10,12 @@ from contextlib import closing
 from datetime import date
 from pathlib import Path
 
+from backend.core import db
+from backend.core.dates import today
 from openpyxl import Workbook
-from openpyxl.cell import Cell
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.styles.colors import Color
 from openpyxl.utils import get_column_letter
-
-from backend.core import db
-from backend.core.dates import today
 
 XLSX_FILE = Path.home() / "Desktop" / "jobs.xlsx"
 COLUMNS = ["ats", "company_name", "title", "posted", "locations", "work_mode", "url"]
@@ -42,11 +41,8 @@ def main() -> None:
         total = con.execute("SELECT COUNT(*) FROM jobs").fetchone()[0]
 
     wb = Workbook()
-
     ws = wb.active
-    if ws is None:
-        raise RuntimeError("Workbook has no active worksheet")
-
+    assert ws is not None
     ws.title = "Jobs"
     for col, (name, width) in enumerate(zip(COLUMNS, WIDTHS, strict=True), start=1):
         head = ws.cell(row=1, column=col, value=name)
@@ -68,22 +64,20 @@ def main() -> None:
                 job.url,
             ]
         )
-        row = ws.max_row
         color = age_color(posted)
-        for col in range(1, len(COLUMNS) + 1):
-            cell = ws.cell(row=row, column=col)
+        for cell in ws[ws.max_row]:
             cell.font = Font(name=FONT, color=color)
             cell.alignment = Alignment(vertical="top")
-            link = ws.cell(row=row, column=len(COLUMNS))
-            if isinstance(link, Cell) and job.url and job.url.startswith("http"):
-                link.hyperlink = job.url
-                # today's links stay blue so they still look like links
-                link.font = Font(
-                    name=FONT,
-                    color=LINK_BLUE if color is TODAY else color,
-                    underline="single",
-                )
-        ws.auto_filter.ref = ws.dimensions
+        link = ws.cell(row=ws.max_row, column=len(COLUMNS))
+        if job.url and job.url.startswith("http"):
+            link.hyperlink = job.url
+            # today's links stay blue so they still look like links
+            link.font = Font(
+                name=FONT,
+                color=LINK_BLUE if color is TODAY else color,
+                underline="single",
+            )
+    ws.auto_filter.ref = ws.dimensions
 
     if path.exists():
         path.unlink()  # start over rather than editing the old file

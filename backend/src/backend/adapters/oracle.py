@@ -2,8 +2,8 @@ from collections.abc import Set
 
 import httpx
 
-from backend.core import net
 from backend.adapters.base import Adapter
+from backend.core import net
 from backend.core.models import Company, Job, Raw
 
 API_PATH = "/hcmRestApi/resources/latest/recruitingCEJobRequisitions"

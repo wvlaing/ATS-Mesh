@@ -5,8 +5,8 @@ from collections.abc import Set
 
 import httpx
 
-from backend.core import net
 from backend.adapters.base import Adapter
+from backend.core import net
 from backend.core.models import Company, Job, Raw
 
 PAGE_SIZE = 10  # what the site asks for; a bigger size (try 100) is untested

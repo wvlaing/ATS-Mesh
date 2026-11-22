@@ -4,8 +4,8 @@ from contextlib import aclosing
 
 import httpx
 
-from backend.core import net
 from backend.adapters.base import Adapter
+from backend.core import net
 from backend.core.models import Job, Raw
 
 BASE = "https://jobs.slalom.com"

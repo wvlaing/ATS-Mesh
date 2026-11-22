@@ -4,8 +4,8 @@ from urllib.parse import parse_qs, urlparse
 
 import httpx
 
-from backend.core import net
 from backend.adapters.base import Adapter
+from backend.core import net
 from backend.core.dates import cutoff, epoch_ms_date
 from backend.core.models import Job, Raw
 from backend.core.net import FETCH_ERRORS, Streak

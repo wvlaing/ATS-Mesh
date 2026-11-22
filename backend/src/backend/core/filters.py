@@ -1,17 +1,24 @@
 import json
-import os
 import threading
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 
-from backend.core.config import FILTERS_FILE, MAX_AGE_DAYS, US_ONLY
+from backend.core.config import MAX_AGE_DAYS, US_ONLY, USER_DIR, settings_file
 from backend.core.dates import today
 from backend.core.models import Job, Raw
 from backend.core.places import is_non_us
 
-# Keys a company's block in filters.json may use (anything else is flagged).
+# Keys a company's block in filters.json may use.
 COMPANY_KEYS = {"remove_locations", "exclude_title_words"}
+GLOBAL = "All Companies"  # what the page calls the global_filters block
+# What the page calls each kind of filter -> its key in filters.json.
+TYPE_KEYS = {"title": "exclude_title_words", "location": "remove_locations"}
+_LOCK = threading.Lock()  # keeps two edits from overwriting each other
+
+
+class FilterError(ValueError):
+    """A bad edit; the message is shown on the page."""
 
 
 def _norm(s: str) -> str:
@@ -22,10 +29,8 @@ def _norm(s: str) -> str:
 class Rules:
     """What one company's jobs are judged by."""
 
-    # Places (as the page shows them, e.g. "austin, tx, united states") to drop.
-    remove_locations: frozenset[str] = frozenset()
-    # Casefolded words; a job with any of them in its title is dropped.
-    title_words: tuple[str, ...] = ()
+    remove_locations: frozenset[str] = frozenset()  # normalized places to drop
+    title_words: tuple[str, ...] = ()  # casefolded; any one in a title drops the job
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,14 +49,25 @@ def _rules(locations: Iterable[str], words: Iterable[str]) -> Rules:
     )
 
 
+def _read() -> Raw:
+    return json.loads(settings_file("filters.json").read_text(encoding="utf-8"))
+
+
+def _write(data: Raw) -> None:
+    """Edits always go to data/user/, so the default file is never touched."""
+    USER_DIR.mkdir(parents=True, exist_ok=True)
+    path = USER_DIR / "filters.json"
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(
+        json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    tmp.replace(path)  # never leaves a half-written file behind
+
+
 def load_filters() -> Filters:
-    """filters.json has "global_filters" (applies to every job) and
-    "company_filters" (one block per company name, layered on top of the global
-    ones): remove_locations and exclude_title_words add to the global lists.
-    Whether non-US jobs are dropped is the US_ONLY setting in config.py."""
-    if not FILTERS_FILE.exists():
-        return Filters(Rules(), {})
-    data: Raw = json.loads(FILTERS_FILE.read_text(encoding="utf-8"))
+    """global_filters apply to every job. Each block in company_filters adds its
+    own remove_locations and exclude_title_words on top of them."""
+    data = _read()
     glob: Raw = data.get("global_filters") or {}
     locations: list[str] = glob.get("remove_locations") or []
     words: list[str] = glob.get("exclude_title_words") or []
@@ -77,12 +93,9 @@ def age_days(job: Job) -> int | None:
 
 
 def drop_reason(job: Job, rules: Rules) -> str | None:
-    """Why this job should be dropped, or None to keep it. A job that stays has
-    its places trimmed to the ones worth showing.
-
-    job.places is already clean (places.py did that when the job was stored), so
-    US-only is just: drop places we KNOW are outside the US. A place we couldn't
-    pin down stays, and so does a job with no places at all."""
+    """Why this job should be dropped, or None to keep it. A kept job has its
+    places trimmed to the ones worth showing. Only places known to be outside the
+    US are dropped; one we couldn't place stays."""
     age = age_days(job)
     if age is not None and age > MAX_AGE_DAYS:
         return f"older than {MAX_AGE_DAYS} days"
@@ -109,33 +122,6 @@ def apply_filters(jobs: list[Job], filters: Filters) -> None:
         job.reason = drop_reason(job, filters.for_company(job.company_name))
 
 
-GLOBAL = "All Companies"  # what the page calls the global_filters block
-# What the page calls each kind of filter -> the key it has in filters.json.
-TYPE_KEYS = {
-    "title": "exclude_title_words",
-    "location": "remove_locations",
-}
-_LOCK = threading.Lock()  # prevents conflicting simultanious edits of the json
-
-
-class FilterError(ValueError):
-    """A bad edit; the message is shown to the person."""
-
-
-def _read() -> Raw:
-    if not FILTERS_FILE.exists():
-        return {}
-    return json.loads(FILTERS_FILE.read_text(encoding="utf-8"))
-
-
-def _write(data: Raw) -> None:
-    tmp = FILTERS_FILE.with_suffix(".json.tmp")
-    tmp.write_text(
-        json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
-    os.replace(tmp, FILTERS_FILE)  # never leaves a half-written file behind
-
-
 def _block_rows(applies_to: str, block: Raw) -> list[dict[str, str]]:
     return [
         {"applies_to": applies_to, "type": type_, "keyword": word}
@@ -147,68 +133,56 @@ def _block_rows(applies_to: str, block: Raw) -> list[dict[str, str]]:
 
 
 def filter_rows(company_names: Iterable[str]) -> Raw:
-    """filters.json as flat rows for the Filters table: Global first, then each
-    company alphabetically. `companies` lists every name that can be used in
-    "Applies to"."""
+    """filters.json as flat rows for the Filters table: global first, then each
+    company alphabetically. `companies` is every name "Applies to" can take."""
     data = _read()
-    companies_block: Raw = data.get("company_filters") or {}
+    companies: Raw = data.get("company_filters") or {}
     rows = _block_rows(GLOBAL, data.get("global_filters") or {})
-    for name in sorted(companies_block, key=str.casefold):
-        rows.extend(_block_rows(name, companies_block[name] or {}))
-    names = {_norm(n): n for n in company_names}
-    names.update({_norm(n): n for n in companies_block})
+    for name in sorted(companies, key=str.casefold):
+        rows.extend(_block_rows(name, companies[name] or {}))
+    names = {_norm(n): n for n in [*company_names, *companies]}
     return {"rows": rows, "companies": sorted(names.values(), key=str.casefold)}
 
 
 def edit_filter(
     action: str, applies_to: str, type_: str, keyword: str, company_names: Iterable[str]
 ) -> None:
-    """Add or delete one filter in filters.json. Raises FilterError if it makes no
-    sense (unknown company, duplicate, nothing to delete)."""
+    """Add or delete one filter and save it to data/user/filters.json. Raises
+    FilterError if the edit makes no sense."""
     key = TYPE_KEYS.get(type_)
     if key is None:
         raise FilterError(f"Unknown type {type_!r}")
     if action not in {"add", "delete"}:
         raise FilterError(f"Unknown action {action!r}")
-    is_global = _norm(applies_to) in {_norm(GLOBAL), "global"}
     if not keyword.strip():
-        raise FilterError("Keyword is empty")
+        raise FilterError(
+            "Keyword is empty"
+        )  # (not stripped: " Speaking" is a real filter)
 
     with _LOCK:
         data = _read()
-        name = None
-        if is_global:
-            block: Raw = data.get("global_filters") or {}
-            data["global_filters"] = block
+        company = None
+        if _norm(applies_to) in {_norm(GLOBAL), "global"}:
+            block = data.setdefault("global_filters", {})
         else:
-            companies: Raw = data.get("company_filters") or {}
-            name = next((n for n in companies if _norm(n) == _norm(applies_to)), None)
-            if name is None:
-                name = next(
-                    (n for n in company_names if _norm(n) == _norm(applies_to)), None
-                )
-                if name is None:
-                    raise FilterError(f"Unknown company {applies_to!r}")
-                if action == "delete":
-                    raise FilterError("Nothing to delete there")
-            block = companies.get(name) or {}
-            companies[name] = block
-            data["company_filters"] = companies
+            known = [*(data.get("company_filters") or {}), *company_names]
+            company = next((n for n in known if _norm(n) == _norm(applies_to)), None)
+            if company is None:
+                raise FilterError(f"Unknown company {applies_to!r}")
+            block = data.setdefault("company_filters", {}).setdefault(company, {})
 
-        words: list[str] = block.get(key) or []
+        words: list[str] = block.setdefault(key, [])
         if action == "add":
             if any(w.casefold() == keyword.casefold() for w in words):
                 raise FilterError("That filter is already there")
             words.append(keyword)
-        else:
-            if keyword not in words:
-                raise FilterError("That filter is no longer there")
+        elif keyword in words:
             words.remove(keyword)
-        if words:
-            block[key] = words
         else:
-            block.pop(key, None)
+            raise FilterError("That filter is no longer there")
 
-        if name and not block:  # don't leave empty company blocks behind
-            del data["company_filters"][name]
+        if not words:  # don't leave empty lists or blocks behind
+            del block[key]
+        if company and not block:
+            del data["company_filters"][company]
         _write(data)
