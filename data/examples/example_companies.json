@@ -1,0 +1,33 @@
+{
+  "ats": {
+    "greenhouse": {
+      "HubSpot": { "board_token": "hubspotjobs" }
+    },
+    "ashby": {
+      "Snowflake": { "board_name": "snowflake" }
+    },
+    "smartrecruiters": {
+      "ServiceNow": { "company_identifier": "ServiceNow" }
+    },
+    "workday": {
+      "Gartner": {
+        "portal": "https://gartner.wd5.myworkdayjobs.com/wday/cxs/gartner/EXT/jobs"
+      }
+    },
+    "docusign": {
+      "Docusign": {
+        "portal": "https://careers.docusign.com/api/jobs",
+        "params": {
+          "page": 1,
+          "limit": 100,
+          "sortBy": "relevance",
+          "descending": "false",
+          "internal": "false"
+        }
+      }
+    },
+    "ibm": {
+      "IBM": { "country": "United States" }
+    }
+  }
+}

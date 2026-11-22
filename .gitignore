@@ -1,0 +1,55 @@
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+*.egg-info/
+.python-version.local
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+wheels/
+
+# Node
+node_modules/
+dist/
+.next/
+.vite/
+.turbo/
+coverage/
+npm-debug.log*
+pnpm-debug.log*
+
+# IDEs and editors
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local databases
+*.sqlite3
+*.db
+
+# Logs
+*.log
+
+# Personal settings and data (data/examples/ stays in git)
+/data/companies.json
+/data/filters.json
+/data/*.db*
+/notes/

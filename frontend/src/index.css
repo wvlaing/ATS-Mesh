@@ -1,0 +1,677 @@
+:root {
+  color-scheme: light dark;
+
+  --bg: #ffffff;
+  --text: #1a1a1a;
+  --muted: #666666;
+  --border: #dddddd;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --surface: #f5f5f5;
+
+  --font-sans:
+    system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+
+  --max-width: 90rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121212;
+    --text: #e8e8e8;
+    --muted: #a0a0a0;
+    --border: #333333;
+    --accent: #60a5fa;
+    --accent-hover: #93c5fd;
+    --surface: #1e1e1e;
+  }
+}
+
+[hidden] {
+  display: none !important; /* so display rules below can't un-hide things */
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--bg);
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--accent);
+}
+
+a:hover {
+  color: var(--accent-hover);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Layout */
+header,
+main,
+footer {
+  width: 100%;
+  max-width: var(--max-width);
+  margin-inline: auto;
+  padding-inline: var(--space-3);
+}
+
+/* Title and tabs share one row */
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+h1 {
+  font-size: clamp(1.4rem, 4vw, 1.75rem);
+  line-height: 1.2;
+}
+
+h2 {
+  margin-block: var(--space-3);
+}
+
+main {
+  flex: 1;
+  padding-block: var(--space-3) var(--space-4);
+}
+
+footer {
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* Nav sits beside the title */
+nav ul {
+  display: flex;
+  gap: var(--space-2);
+  list-style: none;
+  padding: 0;
+}
+
+nav a {
+  display: block;
+  padding: 0.25rem var(--space-3);
+  border-radius: 4px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+nav a:hover,
+nav a[aria-current="page"] {
+  background: var(--surface);
+}
+
+nav a[aria-current="page"] {
+  font-weight: 700;
+}
+
+/* Buttons and fields above a table */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.toolbar input,
+.btn {
+  padding: 0.4rem var(--space-3);
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--surface);
+}
+
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.btn.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+/* "359 roles" style text, pushed to the right of its row */
+.status {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.toolbar {
+  align-items: center;
+}
+
+.toolbar input {
+  flex: 1 1 auto; /* search runs the full width of the row */
+}
+
+/* Refresh icon button */
+.refresh {
+  color: var(--muted);
+}
+
+.refresh:hover {
+  color: var(--accent);
+}
+
+.refresh svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.refresh:disabled {
+  cursor: progress;
+}
+
+.refresh:disabled svg {
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* The sheet: scrolls inside its own frame so the header row stays in view */
+.grid-wrap {
+  overflow: auto;
+  margin-top: var(--space-2);
+  min-height: 12rem;
+  border: 1px solid var(--border);
+}
+
+table {
+  table-layout: fixed; /* column widths come from <col>, set by dragging */
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+th,
+td {
+  padding: 0.3rem 0.6rem;
+  text-align: left;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+th:last-child,
+td:last-child {
+  border-right: 0;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  overflow: visible;
+  padding: 0;
+  background: var(--surface);
+  border-bottom: 2px solid var(--border);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+tbody tr:hover {
+  background: var(--surface);
+}
+
+td.empty {
+  text-align: center;
+  color: var(--muted);
+  padding-block: var(--space-4);
+  white-space: normal;
+}
+
+/* Header: the name sorts, the little arrow opens the menu */
+.head {
+  display: flex;
+  align-items: stretch;
+}
+
+.head-main,
+.head-menu {
+  background: none;
+  border: 0;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.head-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.4rem 0 0.4rem 0.6rem;
+  text-align: left;
+}
+
+.head-menu {
+  padding: 0 0.7rem 0 0.4rem;
+  margin-right: 5px; /* clear of the resize line */
+  color: var(--muted);
+}
+
+.head-main:hover,
+.head-menu:hover {
+  background: var(--border);
+}
+
+.head-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.head-sort {
+  font-size: 0.7em;
+  color: var(--accent);
+}
+
+th.filtered .head-menu {
+  color: var(--accent);
+  font-weight: 900;
+}
+
+/* Thin drag line on the right edge of each header */
+.resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 7px;
+  height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.resizer:hover,
+.resizer.active {
+  background: var(--accent);
+  opacity: 0.6;
+}
+
+/* Header dropdown */
+.menu {
+  position: fixed;
+  z-index: 100;
+  width: 17rem;
+  padding: var(--space-2);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
+  font-size: 0.9rem;
+}
+
+.menu hr {
+  margin-block: var(--space-2);
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.menu-item {
+  display: block;
+  width: 100%;
+  padding: 0.3rem var(--space-2);
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-item:hover {
+  background: var(--surface);
+}
+
+.menu-item.on {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.menu-search {
+  width: 100%;
+  padding: 0.3rem var(--space-2);
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.menu-list {
+  max-height: 14rem;
+  overflow: auto;
+}
+
+.menu-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.15rem var(--space-2);
+  cursor: pointer;
+}
+
+.menu-row:hover {
+  background: var(--surface);
+}
+
+.menu-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-count {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.menu-note {
+  padding: 0.25rem var(--space-2);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+/* Add tab form: input with the button underneath */
+.add-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.add-form input,
+.add-form button {
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.add-form button {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+  cursor: pointer;
+}
+
+.add-form button:hover {
+  background: var(--accent-hover);
+}
+
+/* Row under a table: count on one side, buttons on the other */
+.footer-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  min-height: 2.25rem;
+}
+
+.footer-row .btn,
+.footer-row input,
+.footer-row select {
+  height: 2.25rem;
+  padding: 0 0.75rem;
+  font-size: 1rem;
+}
+
+.footer-row .btn {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Filters tab: the count sits left, the buttons right */
+.filter-bar .status {
+  flex: 1;
+  margin-left: 0;
+  align-self: center;
+}
+
+.actions,
+.fields {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.fields {
+  flex: 1;
+}
+
+.fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.fields .grow {
+  flex: 1;
+}
+
+.fields input,
+.fields select {
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.fields select {
+  padding-right: 2rem;
+  appearance: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+}
+
+/* "Applies to" suggestions: opens above the box, since the bar is at the page bottom */
+.combo {
+  position: relative;
+}
+
+.company-list {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  z-index: 10;
+  min-width: 100%;
+  max-height: 16rem;
+  margin: 0 0 0.25rem;
+  padding: 0.25rem 0;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.15);
+}
+
+.company-list li {
+  padding: 0.35rem 0.75rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.company-list li:hover,
+.company-list li.on {
+  background: var(--surface);
+}
+
+.btn.on {
+  background: var(--surface);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.error {
+  margin-top: var(--space-2);
+  color: #dc2626;
+  font-size: 0.9rem;
+}
+
+/* Folded tree: a header row per group, entries underneath when open */
+.group-row {
+  cursor: pointer;
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.group-row:hover {
+  background: var(--border);
+}
+
+.fold {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.arrow {
+  width: 1em;
+  color: var(--muted);
+}
+
+td.muted {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+td.indent {
+  border-right-color: transparent;
+}
+
+/* second fold level (Titles, Locations) and the entries under it */
+td.section .fold {
+  padding-left: 1rem;
+  font-weight: 600;
+}
+
+.cell-flex.item {
+  padding-left: 2.5rem;
+}
+
+.group-row.level-1 {
+  background: var(--bg);
+}
+
+.plain {
+  padding: 0.4rem 0.6rem;
+  font-weight: 600;
+}
+
+.cell-flex {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ell {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.del {
+  padding: 0 0.4rem;
+  background: none;
+  border: 0;
+  border-radius: 3px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.del:hover {
+  background: #dc2626;
+  color: #fff;
+}
+
+.home .grid-wrap {
+  max-height: calc(100vh - 16.5rem);
+}
+
+.filters .grid-wrap {
+  max-height: calc(100vh - 18rem);
+}
+
+.filter-bar {
+  min-height: 4.2rem;
+}
