@@ -3,6 +3,7 @@
 .env
 .env.*
 !.env.example
+.pgpass
 
 # Python
 __pycache__/

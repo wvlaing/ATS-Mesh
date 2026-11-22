@@ -9,7 +9,7 @@ DATA_DIR = REPO_ROOT / "data"
 DEFAULTS_DIR = DATA_DIR / "defaults"
 USER_DIR = DATA_DIR / "user"
 
-# Which database to use. SQLite (a file) by default; for Postgres set
+# Which database to use. SQLite by default; for Postgres set
 #   ATS_MESH_DB=postgresql://user:password@localhost/atsmesh
 DATABASE_URL = os.environ.get("ATS_MESH_DB", f"sqlite:///{DATA_DIR / 'jobs.db'}")
 USE_POSTGRES = DATABASE_URL.startswith(("postgresql://", "postgres://"))
