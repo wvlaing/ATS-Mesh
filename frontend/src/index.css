@@ -87,6 +87,17 @@ footer {
   padding-inline: var(--space-3);
 }
 
+.ats-logo {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  vertical-align: middle;
+}
+
+td.ats-cell {
+  text-align: center;
+}
+
 /* Title and tabs share one row */
 header {
   display: flex;

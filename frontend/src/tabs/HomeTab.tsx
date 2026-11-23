@@ -14,15 +14,15 @@ type JobCol = Col & {
 }
 
 const COLUMNS: JobCol[] = [
-  { key: 'ats', label: 'ATS', width: 130 },
+  { key: 'ats', label: 'ATS', width: 40 },
   { key: 'company', label: 'Company', width: 170 },
   { key: 'title', label: 'Title', width: 430 },
   { key: 'location', label: 'Location', width: 300 },
-  { key: 'work_mode', label: 'Mode', width: 90 },
+  { key: 'work_mode', label: 'Workplace', width: 110 },
   {
     key: 'posted',
     label: 'Posted',
-    width: 110,
+    width: 60,
     firstDir: -1,
     sortLabels: ['Oldest to newest', 'Newest to oldest'],
     listDesc: true,
@@ -34,6 +34,19 @@ const NO_FILTER: ColumnFilter = { text: '', exclude: new Set() }
 
 const cell = (job: Job, key: JobKey) => String(job[key] ?? '')
 const isFiltered = (f: ColumnFilter) => Boolean(f.text || f.exclude.size)
+
+function AtsLogo({ ats }: { ats: string }) {
+  const [failed, setFailed] = useState('')
+  if (failed === ats) return <>{ats}</>
+  return (
+    <img
+      className="ats-logo"
+      src={`/ats_logos/${ats}.png`}
+      alt={ats}
+      onError={() => setFailed(ats)}
+    />
+  )
+}
 
 type Props = {
   jobsVersion: number // bumped when an edit on the Filters tab changes what passes
@@ -220,7 +233,7 @@ export function HomeTab({ jobsVersion, visible }: Props) {
             const href = safeUrl(job.url)
             return (
               <tr key={i}>
-                <td title={job.ats}>{job.ats}</td>
+                <td className="ats-cell" title={job.ats}><AtsLogo ats={job.ats} /></td>
                 <td title={job.company}>{job.company}</td>
                 <td title={job.title}>
                   {href ? (

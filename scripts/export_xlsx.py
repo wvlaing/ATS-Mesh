@@ -18,7 +18,7 @@ from openpyxl.styles.colors import Color
 from openpyxl.utils import get_column_letter
 
 XLSX_FILE = Path.home() / "Desktop" / "jobs.xlsx"
-COLUMNS = ["ats", "company_name", "title", "posted", "locations", "work_mode", "url"]
+COLUMNS = ["ats", "company_name", "title", "posted", "locations", "workplace", "url"]
 WIDTHS = [12, 25, 70, 14, 40, 12, 50]
 FONT = "Arial"
 GREY = "A6A6A6"

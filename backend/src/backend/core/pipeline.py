@@ -12,7 +12,6 @@ from dataclasses import dataclass
 import httpx
 
 from backend.adapters import ADAPTERS
-from backend.adapters.base import Adapter
 from backend.core import db
 from backend.core.companies import load_companies
 from backend.core.filters import apply_filters, load_filters
