@@ -1,12 +1,12 @@
-"""All the location cleanup lives here, and it runs once, when a job is stored.
+"""All the location cleanup lives here, and it runs in the cleanup step (clean.py).
 
 
-    Location normalization is all done here. It is performed at the time of storage so the rest of the program doesn't need to deal with poorly formatted names.
+    Location normalization is all done here. It runs when clean_jobs is built, so nothing after that deals with messy names.
 
     normalize_locations("Austin, TX; boston, us; Hybrid - San Jose, CALIFORNIA", title)
     -> places    ["Austin, TX, United States", "Boston, MA, United States", "San Jose, CA, United States"]
        work_mode "Hybrid"        ("Onsite" / "Remote" / "Hybrid" / "")
-       review    True if something couldn't be pinned down (see scripts/review_locations.py)
+       review    True if something couldn't be pinned down
 
 The rest of the program only ever sees clean places, so "is it in the US?" is just
 is_non_us(). Everything you'd edit is in the lists at the top: STATES, US_CITIES,
@@ -43,6 +43,8 @@ OVERRIDES = {
     "Oakland": "Oakland, CA, United States",
     "SoCal": "Southern California, CA, United States",
     "Poland OR Romania": "Poland; Romania",
+    "Paris, TX": "Paris, TX, United States",
+    "Athens, GA": "Athens, GA, United States",
     "Dublin": "Dublin, Ireland",  # bare Dublin; "Dublin, CA" still works
     "Remote - Ontario OR British Columbia": "Ontario, Canada; British Columbia, Canada",
     # store/mall names that showed up as locations
@@ -134,7 +136,8 @@ COUNTRIES = {
     "United Kingdom": "uk|GB|GBR|united kingdom|great britain|england|scotland|wales|northern ireland",
     "Ireland": "ireland|IE|IRL",
     "Mexico": "mexico|MX|MEX",
-    "India": "india|IND",
+    "India": "india|IND|maharashtra|uttar pradesh|telangana|karnataka|tamil nadu|haryana|gujarat|"
+    "west bengal|kerala|andhra pradesh|rajasthan|madhya pradesh",
     "China": "china|CN|CHN",
     "Japan": "japan|JP|JPN",
     "Australia": "australia|AU|AUS",
@@ -172,7 +175,7 @@ COUNTRIES = {
     "Nigeria": "nigeria",
     "Kenya": "kenya",
     "Ghana": "ghana",
-    "Singapore": "singapore|SG|SGP",
+    "Singapore": "singapore|singapur|SG|SGP",
     "Malaysia": "malaysia|MY|MYS",
     "Indonesia": "indonesia|IDN",
     "Philippines": "philippines|PHL",
@@ -656,6 +659,8 @@ def _parse_segment(seg: str) -> list[Unit]:
     toks: list[tuple[str, str]] = []
     for t in _split_tokens(seg):
         toks.extend(classify(t))
+    if any(k == "foreign" and FOREIGN[v][1] == "India" for k, v in toks):
+        toks = [t for t in toks if t != ("state", "IN")]  # "IN - Bangalore"
     has_known_city = any(kind in ("city", "foreign") for kind, _ in toks)
 
     units: list[Unit] = []
@@ -764,7 +769,11 @@ def work_mode(*texts: str) -> str:
     return found.pop() if found else ""
 
 
+_MACRONS = str.maketrans("āīūĀĪŪ", "aiuAIU")
+
+
 def _clean_segment(seg: str) -> str:
+    seg = seg.translate(_MACRONS)  # "Mahārāshtra"
     seg = seg.replace("\u2013", "-").replace("\u2014", "-").replace("_", " ")
     seg = _ANY_MODE_RE.sub(" ", seg)
     seg = re.sub(r"\bonly\b|\bno city\b", " ", seg, flags=re.I)
@@ -856,6 +865,14 @@ _NOT_US = {c for c in COUNTRIES if c != US} | {
     "APAC",
     "LATAM",
 }
+
+
+def is_known_place(text: str) -> bool:
+    """A US city or state, with or without each other ('Austin', 'TX', 'Austin TX')."""
+    head, _, tail = text.rpartition(" ")
+    if head and _state(tail):
+        text = head
+    return bool(_state(text) or _key(text) in CITY or _key(text) in NYC_KEYS)
 
 
 def is_non_us(place: str) -> bool:

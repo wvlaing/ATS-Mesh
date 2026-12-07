@@ -1,6 +1,6 @@
 import threading
 import traceback
-from contextlib import asynccontextmanager, closing
+from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Any
@@ -8,16 +8,18 @@ from urllib.parse import urlparse
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from starlette.types import Scope
 
-from backend.core import db, pipeline
-from backend.core.companies import load_companies
-from backend.core.config import FRONTEND_DIST
-from backend.core.dates import EASTERN
-from backend.core.filters import FilterError, edit_filter, filter_rows
-from backend.core.models import Job
+from backend import db
+from backend.companies import load_companies
+from backend.config import FRONTEND_DIST
+from backend.dates import EASTERN
+from backend.models import CleanJob
+from backend.pipeline import clean, pull
+from backend.pipeline.view import FilterError, edit_filter, filter_rows, load_view
 
 HAS_PAGE = (FRONTEND_DIST / "index.html").is_file()  # is the React app built?
 
@@ -48,15 +50,15 @@ refresh_state = Refresh()
 _lock = threading.Lock()
 
 
-def job_row(job: Job) -> dict[str, str | None]:
+def job_row(job: CleanJob) -> dict[str, str | None]:
     return {
         "ats": job.ats,
         "company": job.company_name,
         "title": job.title,
         "url": job.url,
         "location": "; ".join(job.places),
-        "work_mode": job.work_mode,
-        "posted": job.posted or job.first_seen[:10],  # no date: the day we first saw it
+        "work_mode": job.workplace,
+        "posted": job.date,
     }
 
 
@@ -68,11 +70,22 @@ def filters_view(kept: int | None = None) -> dict[str, Any]:
     return view
 
 
-def run_refresh() -> None:
+def start_pull(full: bool = False) -> None:
+    """Run a pull in the background, unless one is already going."""
+    with _lock:
+        if refresh_state.running:
+            return
+        refresh_state.running = True
+        refresh_state.done = refresh_state.total = 0
+        refresh_state.error = None
+    threading.Thread(target=_run_pull, args=(full,), daemon=True).start()
+
+
+def _run_pull(full: bool) -> None:
     error = None
     result = None
     try:
-        result = pipeline.run(_progress)
+        result = pull.run(full, _progress)
     except Exception as e:
         traceback.print_exc()
         error = f"{type(e).__name__}: {e}"
@@ -90,9 +103,11 @@ def _progress(done: int, total: int) -> None:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    print(f"{pipeline.refilter()} jobs in the table.")
-    if not HAS_PAGE:
-        print("The web page isn't built: run `npm run build` in frontend/ (or `npm run dev` there).")
+    if db.count_raw():
+        print(f"{clean.rebuild()} clean jobs ready.")
+    else:
+        print("No jobs saved yet: running a full pull in the background.")
+        start_pull(full=True)
     yield
 
 
@@ -103,7 +118,11 @@ app = FastAPI(title="ATS Mesh", lifespan=lifespan)
 async def same_origin_only(request: Request, call_next):
     """Refuse a POST sent from some other website's page."""
     origin = request.headers.get("origin")
-    if request.method == "POST" and origin and urlparse(origin).netloc != request.headers.get("host"):
+    if (
+        request.method == "POST"
+        and origin
+        and urlparse(origin).netloc != request.headers.get("host")
+    ):
         return JSONResponse({"error": "cross-origin request"}, status_code=403)
     return await call_next(request)
 
@@ -123,8 +142,7 @@ async def bad_request(_: Request, e: RequestValidationError):
 # database and file work inside.
 @app.get("/api/jobs")
 def jobs():
-    with closing(db.connect()) as con:
-        return [job_row(j) for j in db.load_kept(con)]
+    return [job_row(j) for j in load_view()]
 
 
 @app.get("/api/filters")
@@ -136,7 +154,7 @@ def get_filters():
 def post_filters(edit: FilterEdit):
     names = [c["name"] for c in load_companies()]
     edit_filter(edit.action, edit.applies_to, edit.type, edit.keyword, names)
-    return filters_view(pipeline.refilter())  # re-judge stored jobs so Home matches
+    return filters_view(len(load_view()))
 
 
 @app.get("/api/status")
@@ -147,15 +165,24 @@ def status():
 
 @app.post("/api/refresh")
 def refresh():
-    with _lock:
-        if not refresh_state.running:
-            refresh_state.running = True
-            refresh_state.done = refresh_state.total = 0
-            refresh_state.error = None
-            threading.Thread(target=run_refresh, daemon=True).start()
+    start_pull()
     return status()
+
+
+class WebApp(StaticFiles):
+    """The built React app. Vite puts a hash in every file name under /assets, so
+    those can be cached for good. index.html is the one file whose name never
+    changes, so the browser must re-check it each time or it keeps showing an old build."""
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        response = await super().get_response(path, scope)
+        if path.startswith("assets/"):
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        else:
+            response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 # Last, so it only answers what the routes above don't: the built React app.
 if HAS_PAGE:
-    app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="web")
+    app.mount("/", WebApp(directory=FRONTEND_DIST, html=True), name="web")

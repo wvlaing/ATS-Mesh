@@ -5,9 +5,9 @@ from collections.abc import Set
 
 import httpx
 
+from backend.adapters import net
 from backend.adapters.base import Adapter
-from backend.core import net
-from backend.core.models import Company, Job, Raw
+from backend.models import Company, Raw, RawJob
 
 PAGE_SIZE = 10  # what the site asks for; a bigger size (try 100) is untested
 PARALLEL = 8  # page requests in flight at once
@@ -86,7 +86,9 @@ class Phenom(Adapter):
             raise ValueError(f"Phenom refused the search: {result}")
         return result
 
-    async def fetch_jobs(self, client: httpx.AsyncClient, known: Set[str]) -> list[Job]:
+    async def fetch_jobs(
+        self, client: httpx.AsyncClient, known: Set[str]
+    ) -> list[RawJob]:
         await self._open(client)
         first = await self._page(client, 0)
         jobs: list[Raw] = first["data"]["jobs"]
@@ -102,7 +104,7 @@ class Phenom(Adapter):
     async def _jobs(self, client: httpx.AsyncClient, offset: int) -> list[Raw]:
         return (await self._page(client, offset))["data"]["jobs"]
 
-    def _parse(self, raw: Raw) -> Job:
+    def _parse(self, raw: Raw) -> RawJob:
         title: str = raw["title"]
         slug = re.sub(r"[^A-Za-z0-9]+", "-", title).strip("-")
         # postedDate is midnight UTC, so its first ten characters are the date.

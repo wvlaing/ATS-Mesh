@@ -676,7 +676,84 @@ td.section .fold {
 }
 
 .home .grid-wrap {
-  max-height: calc(100vh - 16.5rem);
+  max-height: calc(100vh - 11.5rem);
+  min-height: 20rem;
+}
+
+/* Header tools: search sits after the tabs, status after it, refresh at the far right */
+.header-search {
+  display: flex;
+  flex: 1 1 12rem;
+  gap: var(--space-2);
+  min-width: 8rem;
+}
+
+.header-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.4rem var(--space-3);
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.header-status .status {
+  margin-left: 0;
+  white-space: normal;
+  display: block;
+  text-align: right;
+  max-width: 30rem;
+}
+
+.header-refresh {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.header-refresh:empty,
+.header-status:empty,
+.header-search:empty {
+  display: none;
+}
+
+/* Page arrows beside "Posted" */
+.head-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  margin-right: 0.25rem;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.head-pager button {
+  padding: 0.1rem 0.3rem;
+  font-size: 0.7rem;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.head-pager button:hover:not(:disabled) {
+  color: var(--accent);
+  background: var(--bg);
+}
+
+.head-pager button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.head-page-no {
+  min-width: 2rem;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--muted);
 }
 
 .filters .grid-wrap {

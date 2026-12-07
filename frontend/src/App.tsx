@@ -18,6 +18,10 @@ function tabFromHash(): Tab {
 function App() {
   const [tab, setTab] = useState(tabFromHash)
   const [jobsVersion, setJobsVersion] = useState(0) // bumped when the filters change
+  // spots in the header that the Home tab draws its search, status and refresh into
+  const [searchSlot, setSearchSlot] = useState<HTMLElement | null>(null)
+  const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null)
+  const [refreshSlot, setRefreshSlot] = useState<HTMLElement | null>(null)
 
   useEffect(() => {
     const onHashChange = () => setTab(tabFromHash())
@@ -41,11 +45,18 @@ function App() {
             ))}
           </ul>
         </nav>
+        <div className="header-search" ref={setSearchSlot} />
+        <div className="header-status" ref={setStatusSlot} />
+        <div className="header-refresh" ref={setRefreshSlot} />
       </header>
 
       <main>
         <section className="home" hidden={tab !== 'home'}>
-          <HomeTab jobsVersion={jobsVersion} visible={tab === 'home'} />
+          <HomeTab
+            jobsVersion={jobsVersion}
+            visible={tab === 'home'}
+            slots={{ search: searchSlot, status: statusSlot, refresh: refreshSlot }}
+          />
         </section>
         <section hidden={tab !== 'add'}>
           <AddTab />

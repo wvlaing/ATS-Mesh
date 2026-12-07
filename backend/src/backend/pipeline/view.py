@@ -1,13 +1,15 @@
+"""Step 3: clean_jobs + your filters.json -> what the page and the Excel file show."""
+
 import json
 import threading
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 
-from backend.core.config import MAX_AGE_DAYS, US_ONLY, USER_DIR, settings_file
-from backend.core.dates import today
-from backend.core.models import Job, Raw
-from backend.core.places import is_non_us
+from backend import db
+from backend.config import MAX_AGE_DAYS, USER_DIR, settings_file
+from backend.dates import today
+from backend.models import CleanJob, Raw
 
 # Keys a company's block in filters.json may use.
 COMPANY_KEYS = {"remove_locations", "exclude_title_words"}
@@ -84,42 +86,35 @@ def load_filters() -> Filters:
     return Filters(_rules(locations, words), by_company)
 
 
-def age_days(job: Job) -> int | None:
-    """Days since the job was posted, or since we first saw it if it has no date."""
+def age_days(job: CleanJob) -> int | None:
     try:
-        return (today() - date.fromisoformat((job.posted or job.first_seen)[:10])).days
+        return (today() - date.fromisoformat(job.date[:10])).days
     except ValueError:
         return None
 
 
-def drop_reason(job: Job, rules: Rules) -> str | None:
-    """Why this job should be dropped, or None to keep it. A kept job has its
-    places trimmed to the ones worth showing. Only places known to be outside the
-    US are dropped; one we couldn't place stays."""
+def passes(job: CleanJob, rules: Rules) -> bool:
+    """Should this job be shown? Also trims its places to the ones worth showing."""
     age = age_days(job)
     if age is not None and age > MAX_AGE_DAYS:
-        return f"older than {MAX_AGE_DAYS} days"
-    places = [
-        p
-        for p in job.places
-        if _norm(p) not in rules.remove_locations and not (US_ONLY and is_non_us(p))
-    ]
+        return False
+    places = [p for p in job.places if _norm(p) not in rules.remove_locations]
     if job.places and not places:
-        return "not in the US"
+        return False
     job.places = places
-    if any(word in job.title.casefold() for word in rules.title_words):
-        return "unwanted title"
-    return None
+    # the original title, so a filter like "(Hybrid)" still works after tidying
+    title = (job.original_title or job.title).casefold()
+    return not any(word in title for word in rules.title_words)
 
 
-def apply_filters(jobs: list[Job], filters: Filters) -> None:
-    """Sets job.reason on every job (None = kept). Each job is judged by the global
-    filters plus its own company's block, if it has one."""
-    present = {_norm(j.company_name) for j in jobs}
-    for name in filters.by_company.keys() - present:
-        print(f"filters.json: no jobs from company {name!r} (check company_filters)")
-    for job in jobs:
-        job.reason = drop_reason(job, filters.for_company(job.company_name))
+def load_view() -> list[CleanJob]:
+    """The jobs to show, newest first."""
+    filters = load_filters()
+    kept = [
+        j for j in db.load_clean() if passes(j, filters.for_company(j.company_name))
+    ]
+    kept.sort(key=lambda j: (j.date, j.first_seen), reverse=True)
+    return kept
 
 
 def _block_rows(applies_to: str, block: Raw) -> list[dict[str, str]]:

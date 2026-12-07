@@ -1,4 +1,4 @@
-// Shapes of what backend/core/server.py sends.
+// Shapes of what backend/web/server.py sends.
 
 export type Job = {
   ats: string

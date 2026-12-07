@@ -2,18 +2,20 @@ from collections.abc import Set
 
 import httpx
 
+from backend.adapters import net
 from backend.adapters.base import Adapter
-from backend.core import net
-from backend.core.dates import epoch_ms_date
-from backend.core.models import Job
+from backend.dates import epoch_ms_date
+from backend.models import RawJob
 
 BASE_URL = "https://api.lever.co/v0/postings"
 
 
 class Lever(Adapter):
-    async def fetch_jobs(self, client: httpx.AsyncClient, known: Set[str]) -> list[Job]:
+    async def fetch_jobs(
+        self, client: httpx.AsyncClient, known: Set[str]
+    ) -> list[RawJob]:
         r = await net.get(client, f"{BASE_URL}/{self.access['client_name']}")
-        jobs: list[Job] = []
+        jobs: list[RawJob] = []
         for raw in r.json():  # a bare list, not {"jobs": [...]}
             if not raw.get("isListed", True):
                 continue

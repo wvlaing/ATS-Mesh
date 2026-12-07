@@ -1,7 +1,7 @@
 import json
 
-from backend.core.config import settings_file
-from backend.core.models import Company, Raw
+from backend.config import settings_file
+from backend.models import Company, Raw
 
 
 def _no_duplicates(pairs: list[tuple[str, object]]) -> dict[str, object]:

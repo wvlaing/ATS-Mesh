@@ -2,15 +2,13 @@ import html
 import re
 import time
 from collections.abc import Set
-from contextlib import aclosing
 from typing import LiteralString, NamedTuple
 
 import httpx
 
+from backend.adapters import net
 from backend.adapters.base import Adapter
-from backend.core import net
-from backend.core.models import Job
-from backend.core.net import Streak
+from backend.models import RawJob
 
 BASE = "https://www.kpmguscareers.com"
 URL: LiteralString = (
@@ -19,12 +17,9 @@ URL: LiteralString = (
 PARAMS: dict[str, str] = {
     "ajax": "1",
     "career-level-parents": "",
-    "career-level": (
-        "Early Career|Administrative/Technical Support|Associate|Senior Associate|Manager|"
-    ),
+    "career-level": "",
     "order": "posted",  # newest first
 }
-MAX_PAGES = 120  # safety stop, the list ends on an empty page well before this
 
 ITEM_SPLIT = 'class="search--item'
 JOB_ID_RE: re.Pattern[str] = re.compile(r'href="(/jobdetail/\?jobId=(\d+))[^"]*"')
@@ -70,11 +65,7 @@ class Kpmg(Adapter):
     """KPMG US careers: a PHP endpoint returning JSON with the job cards as an HTML
     string (postings.jobs), paged with spage=1, 2, ... and sorted newest first. The
     list has the title, id and every location, so there are no detail requests. It has
-    no posted date, so `posted` is None and a job ages from the day we first saw it.
-
-    The walk stops when a few pages in a row hold nothing new (see Streak), when a
-    page is empty, or when a page repeats (some servers answer past the end with
-    the last page again)."""
+    no posted date, so `posted` is None and a job ages from the day we first saw it."""
 
     async def _rows(self, client: httpx.AsyncClient, page: int) -> list[Listing]:
         r: httpx.Response = await net.get(
@@ -82,22 +73,13 @@ class Kpmg(Adapter):
         )
         return parse_rows((r.json().get("postings") or {}).get("jobs") or "")
 
-    async def fetch_jobs(self, client: httpx.AsyncClient, known: Set[str]) -> list[Job]:
-        streak = Streak(known)
-        listed: set[str] = set()
-        jobs: list[Job] = []
-        async with aclosing(
-            net.walk(lambda page: self._rows(client, page), start=1, limit=MAX_PAGES)
-        ) as pages:
-            async for rows in pages:
-                fresh: list[Listing] = [r for r in rows if r.id not in listed]
-                if not fresh:
-                    break  # empty page, or the same page served again
-                listed.update(r.id for r in fresh)
-                streak.add(r.id for r in rows)
-                jobs += [
-                    self.job(r.id, r.title, BASE + r.path, r.places) for r in fresh
-                ]
-                if streak.done:
-                    break
+    async def fetch_jobs(
+        self, client: httpx.AsyncClient, known: Set[str]
+    ) -> list[RawJob]:
+        jobs: list[RawJob] = []
+        pages = self.newest_first(
+            lambda page: self._rows(client, page + 1), lambda r: r.id, known
+        )
+        async for rows in pages:
+            jobs += [self.job(r.id, r.title, BASE + r.path, r.places) for r in rows]
         return jobs

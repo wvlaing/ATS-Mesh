@@ -4,11 +4,10 @@ from urllib.parse import parse_qs, urlparse
 
 import httpx
 
+from backend.adapters import net
 from backend.adapters.base import Adapter
-from backend.core import net
-from backend.core.dates import cutoff, epoch_ms_date
-from backend.core.models import Job, Raw
-from backend.core.net import FETCH_ERRORS, Streak
+from backend.dates import epoch_ms_date
+from backend.models import Raw, RawJob
 
 API_URL = "https://www-api.ibm.com/search/api/v2"
 COUNTRY = "United States"  # "" = no country filter
@@ -31,8 +30,7 @@ def posted_date(raw: Raw) -> str | None:
 
 
 class IBM(Adapter):
-    """POST search, 30 a page, newest first (dcdate desc). Stops when a few pages in
-    a row hold nothing new (see Streak) or a job is older than the cutoff."""
+    """POST search, 30 a page, newest first (dcdate desc)."""
 
     def _body(self, offset: int) -> Raw:
         """Elasticsearch-style search, without facet aggregations."""
@@ -54,45 +52,26 @@ class IBM(Adapter):
             "_source": SOURCE,
         }
 
-    async def _page(self, client: httpx.AsyncClient, offset: int) -> Raw:
-        r: httpx.Response = await net.post(client, API_URL, json=self._body(offset))
-        return r.json()["hits"]
+    async def _page(self, client: httpx.AsyncClient, page: int) -> list[Raw]:
+        r: httpx.Response = await net.post(
+            client, API_URL, json=self._body(page * PAGE_SIZE)
+        )
+        return r.json()["hits"]["hits"]
 
-    async def fetch_jobs(self, client: httpx.AsyncClient, known: Set[str]) -> list[Job]:
-        oldest: str = cutoff()
-        streak = Streak(known)
-        jobs: list[Job] = []
-        offset, total = 0, 1
-        while offset < total:
-            try:
-                hits = await self._page(client, offset)
-            except FETCH_ERRORS:
-                if offset == 0:
-                    raise  # nothing to work with, let the run report it
-                break  # keep what we have, the rest comes next run
-            postings: list[Raw] = hits["hits"]
-            if not postings:
-                break
-            total = hits["total"]["value"]
-            offset += len(postings)  # step by what came back
-
-            streak.add(job_id(raw) for raw in postings)
-            too_old = False
-            for raw in postings:
-                posted: str | None = posted_date(raw)
-                if posted and posted < oldest:
-                    too_old = True
-                    continue
-                src = raw["_source"]
-                jobs.append(
-                    self.job(
-                        job_id(raw),
-                        src["title"],
-                        src.get("url"),
-                        [src.get("field_keyword_19")],
-                        posted,
-                    )
+    async def fetch_jobs(
+        self, client: httpx.AsyncClient, known: Set[str]
+    ) -> list[RawJob]:
+        jobs: list[RawJob] = []
+        pages = self.newest_first(lambda page: self._page(client, page), job_id, known)
+        async for postings in pages:
+            jobs += [
+                self.job(
+                    job_id(raw),
+                    raw["_source"]["title"],
+                    raw["_source"].get("url"),
+                    [raw["_source"].get("field_keyword_19")],
+                    posted_date(raw),
                 )
-            if too_old or streak.done:
-                break  # newest first, so nothing after this is in range
+                for raw in postings
+            ]
         return jobs

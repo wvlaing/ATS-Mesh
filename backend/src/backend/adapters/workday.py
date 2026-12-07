@@ -4,10 +4,10 @@ from collections.abc import Set
 
 import httpx
 
+from backend.adapters import net
 from backend.adapters.base import Adapter, split_locations
-from backend.core import net
-from backend.core.dates import days_ago
-from backend.core.models import Company, Job, Raw
+from backend.dates import days_ago
+from backend.models import Company, Raw, RawJob
 
 LIMIT = 20  # Typical workday page limit
 US = "bc33aa3152ec42d4995f4791a106ed09"  # Country id for the United States (not always available)
@@ -61,7 +61,9 @@ class Workday(Adapter):
     async def _postings(self, client: httpx.AsyncClient, offset: int) -> list[Raw]:
         return (await self._page(client, offset))["jobPostings"]
 
-    async def fetch_jobs(self, client: httpx.AsyncClient, known: Set[str]) -> list[Job]:
+    async def fetch_jobs(
+        self, client: httpx.AsyncClient, known: Set[str]
+    ) -> list[RawJob]:
         try:
             first = await self._page(client, 0)
         except httpx.HTTPStatusError as e:
@@ -79,7 +81,7 @@ class Workday(Adapter):
             if raw.get("externalPath")
         ]
 
-    def _parse(self, raw: Raw) -> Job:
+    def _parse(self, raw: Raw) -> RawJob:
         path = raw["externalPath"]
         fields = raw.get("bulletFields") or []  # [job id, location, ...]
         # Without locationsText, every field after the id is a location, kept whole

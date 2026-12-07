@@ -1,12 +1,11 @@
 import re
 from collections.abc import Set
-from contextlib import aclosing
 
 import httpx
 
+from backend.adapters import net
 from backend.adapters.base import Adapter
-from backend.core import net
-from backend.core.models import Job, Raw
+from backend.models import Raw, RawJob
 
 BASE = "https://jobs.slalom.com"
 URL = f"{BASE}/13/_portalList"
@@ -15,7 +14,6 @@ DETAIL_URL = (
 )
 PAGE_SIZE = 12  # the site's own page size, offset steps by this
 QTVC_RE = re.compile(r'"qtvc":"([0-9a-f]+)"')
-MAX_PAGES = 200  # safety stop, the list ends on an empty page well before this
 
 SEARCH_PAGE = f"{BASE}/en_US/careersmarketplace/SearchJobs/?listFilterMode=1"
 
@@ -78,8 +76,7 @@ LOCATIONS = "schemaField_3_91_3"  # multi-select of cities, e.g. "Phoenix, AZ"
 class Slalom(Adapter):
     """Slalom's own careers portal. A GET returns {"results": [...]}, one object per
     job with every field as {"stringValue", "jsonValue", ...}. The list has the title,
-    posted date and all locations, so there are no detail requests. It is read
-    through to the first empty or repeated page rather than trusting a count.
+    posted date and all locations, so there are no detail requests. Newest first.
 
     The list refuses ("This list is private") without the session's own `qtvc`
     token, which sits in the search page's HTML next to the session cookie."""
@@ -96,7 +93,9 @@ class Slalom(Adapter):
         r: httpx.Response = await net.get(client, URL, params=params)
         return r.json().get("results") or []
 
-    async def fetch_jobs(self, client: httpx.AsyncClient, known: Set[str]) -> list[Job]:
+    async def fetch_jobs(
+        self, client: httpx.AsyncClient, known: Set[str]
+    ) -> list[RawJob]:
         # Its own client: browser headers, and the session cookie the search page sets.
         async with httpx.AsyncClient(
             headers=HEADERS, timeout=30, follow_redirects=True, http2=True
@@ -106,23 +105,18 @@ class Slalom(Adapter):
             if not (token := QTVC_RE.search(page.text)):
                 raise ValueError("no qtvc token in the search page")
             self.qtvc = token.group(1)
-            return await self._read(session)
+            return await self._read(session, known)
 
-    async def _read(self, client: httpx.AsyncClient) -> list[Job]:
-        seen: set[int] = set()
-        jobs: list[Job] = []
-        async with aclosing(
-            net.walk(lambda page: self._rows(client, page), limit=MAX_PAGES)
-        ) as pages:
-            async for rows in pages:
-                fresh: list[Raw] = [r for r in rows if r["id"] not in seen]
-                if not fresh:
-                    break  # empty page, or the same page served again
-                seen.update(r["id"] for r in fresh)
-                jobs += [self._parse(r) for r in fresh]
+    async def _read(self, client: httpx.AsyncClient, known: Set[str]) -> list[RawJob]:
+        jobs: list[RawJob] = []
+        pages = self.newest_first(
+            lambda page: self._rows(client, page), lambda r: r["id"], known
+        )
+        async for rows in pages:
+            jobs += [self._parse(r) for r in rows]
         return jobs
 
-    def _parse(self, raw: Raw) -> Job:
+    def _parse(self, raw: Raw) -> RawJob:
         f: Raw = raw["fields"]
         places: list[str] = [
             o["value"]["name"] for o in f[LOCATIONS]["jsonValue"]["value"]

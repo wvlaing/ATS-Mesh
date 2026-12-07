@@ -1,17 +1,17 @@
 """Write the jobs that pass your filters to an Excel file (default: ~/Desktop/jobs.xlsx).
 
-    uv run --project backend python scripts/export_xlsx.py [path]
+    uv run python scripts/export_xlsx.py [path]
 
-Doesn't pull anything; run scripts/pull.py first for new jobs.
+Doesn't pull anything; run `uv run ats-mesh refresh` first for new jobs.
 """
 
 import sys
-from contextlib import closing
 from datetime import date
 from pathlib import Path
 
-from backend.core import db
-from backend.core.dates import today
+from backend import db
+from backend.dates import today
+from backend.pipeline.view import load_view
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.styles.colors import Color
@@ -36,9 +36,8 @@ def age_color(posted: str) -> Color | str:
 def main() -> None:
     path = Path(sys.argv[1]).expanduser() if len(sys.argv) > 1 else XLSX_FILE
 
-    with closing(db.connect()) as con:
-        kept = db.load_kept(con)  # same function the website uses
-        total = con.execute("SELECT COUNT(*) FROM jobs").fetchone()[0]
+    kept = load_view()  # same function the website uses
+    total = db.count_raw()
 
     wb = Workbook()
     ws = wb.active
@@ -52,7 +51,7 @@ def main() -> None:
     ws.freeze_panes = "D2"  # keep ats, company and title visible
 
     for job in kept:
-        posted = job.posted or job.first_seen[:10]
+        posted = job.date
         ws.append(
             [
                 job.ats,
@@ -60,7 +59,7 @@ def main() -> None:
                 job.title,
                 posted,
                 "; ".join(job.places),
-                job.work_mode,
+                job.workplace,
                 job.url,
             ]
         )
@@ -83,7 +82,7 @@ def main() -> None:
         path.unlink()  # start over rather than editing the old file
     wb.save(path)
     print(
-        f"{len(kept)} jobs pass your filters, {total - len(kept)} are filtered out -> {path}"
+        f"{len(kept)} jobs pass your filters, {total - len(kept)} are not shown -> {path}"
     )
 
 

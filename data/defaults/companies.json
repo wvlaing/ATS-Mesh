@@ -1,33 +1,237 @@
 {
   "ats": {
     "greenhouse": {
-      "HubSpot": { "board_token": "hubspotjobs" }
+      "Stripe": { "board_token": "stripe" },
+      "Block": { "board_token": "block" },
+      "Brex": { "board_token": "brex" },
+      "Datadog": { "board_token": "datadog" },
+      "Adyen": { "board_token": "adyen" },
+      "Databricks": { "board_token": "databricks" },
+      "AlphaSense": { "board_token": "alphasense" },
+      "Zscaler": { "board_token": "zscaler" },
+      "Rubrik": { "board_token": "rubrik" },
+      "Twilio": { "board_token": "twilio" },
+      "SoFi": { "board_token": "sofitechsolutions" },
+      "GitLab": { "board_token": "gitlab" },
+      "Cloudflare": { "board_token": "cloudflare" },
+      "Elastic": { "board_token": "elastic" },
+      "Asana": { "board_token": "asana" },
+      "Five9": { "board_token": "five9" },
+      "Nebius": { "board_token": "nebius" },
+      "Addepar": { "board_token": "addepar1" },
+      "Precisely": { "board_token": "preciselyusjobs" },
+      "Ping": { "board_token": "pingidentity" },
+      "Payoneer": { "board_token": "payoneer" },
+      "Sumo Logic": { "board_token": "sumologic" },
+      "Anaplan": { "board_token": "anaplan" },
+      "Onestream": { "board_token": "onestream" },
+      "Connectwise": { "board_token": "connectwise" },
+      "Samsara": { "board_token": "samsara" },
+      "Gong": { "board_token": "gongio" },
+      "Verkada": { "board_token": "verkada" },
+      "Motive": { "board_token": "gomotive" },
+      "Airbnb": { "board_token": "airbnb" },
+      "Affirm": { "board_token": "affirm" },
+      "Okta": { "board_token": "okta" },
+      "Box": { "board_token": "boxinc" },
+      "Coinbase": { "board_token": "coinbase" },
+      "Hubspot": { "board_token": "hubspotjobs" },
+      "6sense": { "board_token": "6sense" },
+      "Calendly": { "board_token": "calendly" },
+      "Postscript": { "board_token": "postscript" },
+      "Cribl": { "board_token": "cribl" },
+      "Attentive": { "board_token": "attentive" },
+      "Alloy": { "board_token": "alloy" },
+      "Allego": { "board_token": "allego" },
+      "Branch": { "board_token": "branch" },
+      "SentinalOne": { "board_token": "sentinellabs" },
+      "Figure": { "board_token": "figure" },
+      "SeatGeek": { "board_token": "seatgeek" },
+      "Chainguard": { "board_token": "chainguard" },
+      "Turing": { "board_token": "turing" }
     },
+
     "ashby": {
-      "Snowflake": { "board_name": "snowflake" }
+      "Ramp": { "board_name": "ramp" },
+      "Marqeta": { "board_name": "marqeta-inc" },
+      "1Password": { "board_name": "1password" },
+      "Snowflake": { "board_name": "snowflake" },
+      "Plaid": { "board_name": "plaid" },
+      "Notion": { "board_name": "notion" },
+      "Zapier": { "board_name": "zapier" },
+      "Snyk": { "board_name": "snyk" },
+      "Vanta": { "board_name": "vanta" },
+      "IronClad": { "board_name": "ironcladhq" },
+      "Webflow": { "board_name": "webflow" },
+      "Doppler": { "board_name": "doppler" },
+      "Lumos": { "board_name": "lumos" },
+      "Telus": { "board_name": "telus-digital" }
     },
+
     "smartrecruiters": {
-      "ServiceNow": { "company_identifier": "ServiceNow" }
+      "ServiceNow": { "company_identifier": "ServiceNow" },
+      "Canva": { "company_identifier": "Canva" },
+      "Arista Networks": { "company_identifier": "AristaNetworks" }
     },
+
+    "lever": {
+      "Saviynt": { "client_name": "saviynt" },
+      "Apryse": { "client_name": "apryse" },
+      "Spotify": { "client_name": "spotify" },
+      "Sophos": { "client_name": "sophos" }
+    },
+
+    "phenom": {
+      "Cisco": {
+        "portal": "https://careers.cisco.com/global/en/search-results",
+        "facets": {
+          "country": ["United States of America"],
+          "type": ["Full time"]
+        }
+      },
+
+      "Chewy": { "portal": "https://careers.chewy.com/us/en/search-results" },
+
+      "BlueYonder": {
+        "portal": "https://careers.blueyonder.com/us/en/search-results",
+        "facets": {
+          "country": ["United States of America"],
+          "remotetype": ["Remote"]
+        }
+      }
+    },
+
     "workday": {
+      "CrowdStrike": {
+        "portal": "https://crowdstrike.wd5.myworkdayjobs.com/wday/cxs/crowdstrike/crowdstrikecareers/jobs"
+      },
+      "Accenture": {
+        "portal": "https://accenture.wd103.myworkdayjobs.com/wday/cxs/accenture/AccentureCareers/jobs"
+      },
+      "BlackLine": {
+        "portal": "https://blackline.wd108.myworkdayjobs.com/wday/cxs/blackline/BlackLineCareers/jobs"
+      },
       "Gartner": {
         "portal": "https://gartner.wd5.myworkdayjobs.com/wday/cxs/gartner/EXT/jobs"
+      },
+      "Visa": {
+        "portal": "https://visa.wd5.myworkdayjobs.com/wday/cxs/visa/Visa/jobs"
+      },
+      "Cohesity": {
+        "portal": "https://cohesity.wd5.myworkdayjobs.com/wday/cxs/cohesity/Cohesity_Careers/jobs"
+      },
+      "PWC": {
+        "portal": "https://pwc.wd3.myworkdayjobs.com/wday/cxs/pwc/US_Experienced_Careers/jobs"
+      },
+      "Broadcom": {
+        "portal": "https://broadcom.wd1.myworkdayjobs.com/wday/cxs/broadcom/External_Career/jobs"
+      },
+      "Zillow": {
+        "portal": "https://zillow.wd5.myworkdayjobs.com/wday/cxs/zillow/Zillow_Group_External/jobs"
+      },
+      "Alkami": {
+        "portal": "https://alkami.wd12.myworkdayjobs.com/wday/cxs/alkami/Alkami/jobs"
+      },
+      "Piper Sandler": {
+        "portal": "https://pipersandler.wd501.myworkdayjobs.com/wday/cxs/pipersandler/Piper_Sandler_Careers/jobs"
+      },
+      "Zendesk": {
+        "portal": "https://zendesk.wd1.myworkdayjobs.com/wday/cxs/zendesk/zendesk/jobs"
+      },
+      "FICO": {
+        "portal": "https://fico.wd1.myworkdayjobs.com/wday/cxs/fico/External/jobs"
+      },
+      "AutoDesk": {
+        "portal": "https://autodesk.wd1.myworkdayjobs.com/wday/cxs/autodesk/Ext/jobs"
+      },
+      "Salesforce": {
+        "portal": "https://salesforce.wd12.myworkdayjobs.com/wday/cxs/salesforce/External_Career_Site/jobs"
+      },
+      "Slack": {
+        "portal": "https://salesforce.wd12.myworkdayjobs.com/wday/cxs/salesforce/Slack/jobs"
+      },
+      "Alteryx": {
+        "portal": "https://alteryx.wd108.myworkdayjobs.com/wday/cxs/alteryx/AlteryxCareers/jobs"
+      },
+      "Mastercard": {
+        "portal": "https://mastercard.wd1.myworkdayjobs.com/wday/cxs/mastercard/CorporateCareers/jobs",
+        "facets": {
+          "locations": [
+            "80aa411711380141cd0cd42ebb01d76e",
+            "a973e7cb5edf4c629de8fb48e2c1d880",
+            "8eab563831bf10acbbdb817a833d0fa6",
+            "8eab563831bf10acbcb35b24fcd616d7",
+            "4345730331e1457585f99e8c7feb2c84",
+            "933510b9c63001db6f2742d309148e2e",
+            "38301974980c10d4a0770cdea411b718",
+            "b1082fd277c7409a8a7da54c0efdc80e",
+            "8eab563831bf10acbd2183c3090f1a20",
+            "661d577f7e9c01a2471a64ec04051bae",
+            "21900bbfa5d5488385df4c0929ad6598",
+            "efacbd97fd67011dbc0f236fbb007b75",
+            "8eab563831bf10acbba0ec70e0f00d06",
+            "c9c1221064f54d28ae6ab893b99923cf",
+            "85482cdd21931001b922354af3a90000",
+            "a52da795b81f100109d635958d730000",
+            "3b2ad45f5eca10bd534be5fa946139c3",
+            "8eab563831bf10acb54f0f21651ed219"
+          ]
+        }
+      }
+    },
+
+    "oracle": {
+      "Oracle": {
+        "host": "eeho.fa.us2.oraclecloud.com",
+        "site": "CX_45001",
+        "location_id": "300000000149325",
+        "posted_within_days": 7
+      },
+      "Fortinet": {
+        "host": "edel.fa.us2.oraclecloud.com",
+        "site": "CX_2001",
+        "location_id": "300000000361862",
+        "posted_within_days": 30
+      },
+      "JPMorgan Chase": {
+        "host": "jpmc.fa.oraclecloud.com",
+        "site": "CX_1001",
+        "location_id": "300000000289738",
+        "posted_within_days": 7,
+        "enabled": false
+      },
+      "American Express": {
+        "host": "egug.fa.us2.oraclecloud.com",
+        "site": "CX_1",
+        "location_id": "300000000229164",
+        "posted_within_days": 7
+      }
+    },
+
+    "atlassian": {
+      "Atlassian": {
+        "portal": "https://www.atlassian.com/endpoint/careers/listings"
       }
     },
     "docusign": {
       "Docusign": {
-        "portal": "https://careers.docusign.com/api/jobs",
-        "params": {
-          "page": 1,
-          "limit": 100,
-          "sortBy": "relevance",
-          "descending": "false",
-          "internal": "false"
-        }
+        "portal": "https://careers.docusign.com/api/jobs"
       }
     },
     "ibm": {
       "IBM": { "country": "United States" }
+    },
+    "apple": {
+      "Apple": {}
+    },
+    "ey": {
+      "EY": {}
+    },
+    "kpmg": {
+      "KPMG": {}
+    },
+    "slalom": {
+      "Slalom": {}
     }
   }
 }

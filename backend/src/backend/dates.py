@@ -1,8 +1,6 @@
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from backend.core.config import CUTOFF_DAYS
-
 EASTERN = ZoneInfo("America/New_York")
 
 
@@ -12,11 +10,6 @@ def today() -> date:
 
 def days_ago(days: int) -> str:
     return (today() - timedelta(days=days)).isoformat()
-
-
-def cutoff() -> str:
-    """Oldest posted date worth keeping, as YYYY-MM-DD (compares correctly as text)."""
-    return days_ago(CUTOFF_DAYS)
 
 
 def timestamp() -> str:

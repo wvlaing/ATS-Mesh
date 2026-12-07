@@ -1,4 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { getJSON, type Job } from '../api'
 import { HeaderMenu, type ColumnFilter, type Sort } from '../components/HeaderMenu'
 import { ResizableTable, type Col } from '../components/ResizableTable'
@@ -29,6 +30,21 @@ const COLUMNS: JobCol[] = [
   },
 ]
 
+// the table is paged by posted date: a page is a week of age (page 1 = last 7 days)
+const PAGE_DAYS = 7
+const PAGE_LABELS = ['Last 7 days', '8 to 14 days ago', '15 to 21 days ago', '22 to 28 days ago']
+const DAY_MS = 86_400_000
+
+/** Whole days between a YYYY-MM-DD date and today (local), or null if unreadable. */
+function ageInDays(posted: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(posted)
+  if (!m) return null
+  const then = Date.UTC(+m[1], +m[2] - 1, +m[3])
+  const now = new Date()
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+  return Math.round((today - then) / DAY_MS)
+}
+
 const DEFAULT_SORT: Sort = { key: 'posted', dir: -1 }
 const NO_FILTER: ColumnFilter = { text: '', exclude: new Set() }
 
@@ -48,18 +64,26 @@ function AtsLogo({ ats }: { ats: string }) {
   )
 }
 
+export type HeaderSlots = {
+  search: HTMLElement | null
+  status: HTMLElement | null
+  refresh: HTMLElement | null
+}
+
 type Props = {
   jobsVersion: number // bumped when an edit on the Filters tab changes what passes
   visible: boolean
+  slots: HeaderSlots // spots in the page header that this tab draws into
 }
 
-export function HomeTab({ jobsVersion, visible }: Props) {
+export function HomeTab({ jobsVersion, visible, slots }: Props) {
   const { status, running, lost, finished, refresh } = usePull()
   const [jobs, setJobs] = useState<Job[]>([])
   const [loadFailed, setLoadFailed] = useState(false)
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState<Partial<Record<JobKey, ColumnFilter>>>({})
   const [sort, setSort] = useState<Sort | null>(DEFAULT_SORT)
+  const [page, setPage] = useState(0)
   const [menu, setMenu] = useState<{ key: JobKey; top: number; left: number } | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
 
@@ -88,7 +112,9 @@ export function HomeTab({ jobsVersion, visible }: Props) {
         const k = Object.fromEntries(
           COLUMNS.map((c) => [c.key, cell(job, c.key).toLowerCase()]),
         ) as Record<JobKey, string>
-        return { job, k, all: Object.values(k).join('\n') }
+        const age = ageInDays(job.posted)
+        const pageNo = age === null ? -1 : Math.max(0, Math.floor(age / PAGE_DAYS))
+        return { job, k, pageNo, all: Object.values(k).join('\n') }
       }),
     [jobs],
   )
@@ -106,6 +132,7 @@ export function HomeTab({ jobsVersion, visible }: Props) {
     })
     const rows = indexed.filter(
       (r) =>
+        r.pageNo === page &&
         terms.every((t) => r.all.includes(t)) &&
         active.every((f) => r.k[f.key].includes(f.text) && !f.exclude.has(cell(r.job, f.key))),
     )
@@ -120,7 +147,7 @@ export function HomeTab({ jobsVersion, visible }: Props) {
       })
     }
     return rows
-  }, [indexed, filters, terms, sort])
+  }, [indexed, filters, terms, sort, page])
 
   const hasFilters = terms.length > 0 || COLUMNS.some((c) => isFiltered(filters[c.key] ?? NO_FILTER))
   const menuValues = useMemo(
@@ -140,56 +167,91 @@ export function HomeTab({ jobsVersion, visible }: Props) {
     setMenu({ key: col.key, top: rect.bottom, left: rect.left })
   }
 
-  let statusText: string
+  let statusText = ''
   if (lost) {
     statusText = 'Lost contact with the server'
   } else if (running) {
     statusText = status?.total
-      ? `Pulling jobs... ${status.done} of ${status.total} companies`
+      ? `Pulling jobs ${status.done} of ${status.total}`
       : 'Pulling jobs...'
   } else if (loadFailed) {
     statusText = 'Could not load data'
   } else if (finished > 0 && status?.error) {
     statusText = 'Pull failed: ' + status.error
-  } else {
-    statusText =
-      view.length === jobs.length
-        ? `${fmt.format(jobs.length)} roles`
-        : `${fmt.format(view.length)} of ${fmt.format(jobs.length)} roles`
-    if (finished > 0 && status && status.last_new !== null) {
-      statusText += `. Pulled at ${status.last_run}: ${fmt.format(status.last_new)} new`
-      if (status.last_failed) statusText += `, ${status.last_failed} companies did not answer`
-    }
+  } else if (status && status.last_new !== null) {
+    statusText = `${fmt.format(status.last_new)} new`
+    if (status.last_failed) statusText += `, ${status.last_failed} no response`
   }
 
   return (
     <>
-      <div className="toolbar">
-        <input
-          type="search"
-          placeholder="Search all columns"
-          aria-label="Search roles"
-          autoComplete="off"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <button type="button" className="btn" hidden={!hasFilters} onClick={clearFilters}>
-          Clear filters
-        </button>
-        <button
-          type="button"
-          className="btn refresh"
-          aria-label="Pull new jobs"
-          title="Pull new jobs"
-          disabled={running}
-          onClick={refresh}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
-            <path d="M21 3v5h-5" />
-          </svg>
-        </button>
-      </div>
+      {visible &&
+        slots.search &&
+        createPortal(
+          <>
+            <input
+              type="search"
+              placeholder="Search all columns"
+              aria-label="Search roles"
+              autoComplete="off"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <button type="button" className="btn" hidden={!hasFilters} onClick={clearFilters}>
+              Clear filters
+            </button>
+          </>,
+          slots.search,
+        )}
+      {visible &&
+        slots.status &&
+        createPortal(
+          <span className="status" aria-live="polite">
+            {statusText}
+          </span>,
+          slots.status,
+        )}
+      {visible &&
+        slots.refresh &&
+        createPortal(
+          <>
+            <span className="head-pager" title={PAGE_LABELS[page]}>
+              <button
+                type="button"
+                aria-label="Newer jobs"
+                disabled={page === 0}
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+              >
+                {'◀'}
+              </button>
+              <span className="head-page-no">
+                {page + 1}/{PAGE_LABELS.length}
+              </span>
+              <button
+                type="button"
+                aria-label="Older jobs"
+                disabled={page === PAGE_LABELS.length - 1}
+                onClick={() => setPage((p) => Math.min(PAGE_LABELS.length - 1, p + 1))}
+              >
+                {'▶'}
+              </button>
+            </span>
+            <button
+              type="button"
+              className="btn refresh"
+              aria-label="Pull new jobs"
+              title="Pull new jobs"
+              disabled={running}
+              onClick={refresh}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                <path d="M21 3v5h-5" />
+              </svg>
+            </button>
+          </>,
+          slots.refresh,
+        )}
 
       <ResizableTable
         name="jobs"
@@ -253,17 +315,11 @@ export function HomeTab({ jobsVersion, visible }: Props) {
         ) : (
           <tr>
             <td className="empty" colSpan={COLUMNS.length}>
-              {jobs.length ? 'No rows match' : 'No roles yet. Press the refresh button to pull jobs.'}
+              {jobs.length ? 'No rows match on this page' : 'No roles yet. Press the refresh button to pull jobs.'}
             </td>
           </tr>
         )}
       </ResizableTable>
-
-      <div className="footer-row">
-        <span className="status" aria-live="polite">
-          {statusText}
-        </span>
-      </div>
 
       {visible && menu && menuCol && (
         <HeaderMenu

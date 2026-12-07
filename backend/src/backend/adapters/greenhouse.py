@@ -3,10 +3,10 @@ from collections.abc import Set
 
 import httpx
 
+from backend.adapters import net
 from backend.adapters.base import Adapter, split_locations
-from backend.core import net
-from backend.core.dates import eastern_date
-from backend.core.models import Job, Raw
+from backend.dates import eastern_date
+from backend.models import Raw, RawJob
 
 BASE_URL = "https://boards-api.greenhouse.io/v1/boards"
 
@@ -43,11 +43,13 @@ def job_locations(raw: Raw, field: str | int = LOCATION_FIELD) -> list[str]:
 
 
 class Greenhouse(Adapter):
-    async def fetch_jobs(self, client: httpx.AsyncClient, known: Set[str]) -> list[Job]:
+    async def fetch_jobs(
+        self, client: httpx.AsyncClient, known: Set[str]
+    ) -> list[RawJob]:
         """The job list only (no content=true, so no descriptions). Follows 'next'
         Link headers if present."""
         field = self.access.get("location_field", LOCATION_FIELD)
-        jobs: list[Job] = []
+        jobs: list[RawJob] = []
         url: str | None = f"{BASE_URL}/{self.access['board_token']}/jobs"
         while url:
             r = await net.get(client, url)

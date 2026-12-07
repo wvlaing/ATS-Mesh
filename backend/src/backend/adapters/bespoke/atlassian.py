@@ -3,9 +3,9 @@ from typing import Any
 
 import httpx
 
+from backend.adapters import net
 from backend.adapters.base import Adapter
-from backend.core import net
-from backend.core.models import Job
+from backend.models import RawJob
 
 URL = "https://www.atlassian.com/endpoint/careers/listings"
 
@@ -20,9 +20,11 @@ def keep(places: list[str]) -> bool:
 class Atlassian(Adapter):
     """One GET returns a plain list of every job (iCIMS behind the scenes)."""
 
-    async def fetch_jobs(self, client: httpx.AsyncClient, known: Set[str]) -> list[Job]:
+    async def fetch_jobs(
+        self, client: httpx.AsyncClient, known: Set[str]
+    ) -> list[RawJob]:
         r: httpx.Response = await net.get(client, self.access.get("portal", URL))
-        jobs: list[Job] = []
+        jobs: list[RawJob] = []
         for raw in r.json():
             places: list[str] = [
                 " ".join(p.split()) for p in raw.get("locations") or []

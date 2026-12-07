@@ -5,10 +5,9 @@ from collections.abc import Iterable, Set
 
 import httpx
 
-from backend.adapters.base import Adapter
-from backend.core.dates import eastern_date
-from backend.core.models import Job, Raw
-from backend.core.net import Streak
+from backend.adapters.base import Adapter, KnownRun
+from backend.dates import eastern_date
+from backend.models import Raw, RawJob
 
 TEXAS_ONLY = True  # False = every US job (about 4,500, so roughly 225 pages)
 CONCURRENCY = 3  # pages in flight at once, 3 didn't make Apple's empty pages worse
@@ -54,8 +53,8 @@ def row_id(raw: Raw) -> str:
 
 def places(raw: Raw) -> list[str]:
     """[{'name': 'Austin', 'countryName': 'United States of America'}] ->
-    ['Austin, United States']. The country is added so the us_only filter can see
-    these are US places (Apple leaves stateProvince empty)."""
+    ['Austin, United States']. The country is added so cleanup can see these
+    are US places (Apple leaves stateProvince empty)."""
     found: list[str] = []
     for loc in raw.get("locations") or []:
         name: str = (loc.get("name") or "").strip()
@@ -71,11 +70,10 @@ class Apple(Adapter):
     """POST /api/v1/search, 20 jobs a page, newest first. Roughly 1 request in 5
     comes back 200 with an empty page, so every page runs its own short session (like
     the site, which fetches a CSRF token for each search) and retries on empties. That
-    is why the shared client from main.py goes unused here.
+    is why the shared client goes unused here.
 
-    Pages are fetched a few at a time, in order. The crawl stops once a few pages in
-    a row hold nothing outside `known` (see Streak). An empty page never counts toward
-    that, since it says nothing about what is on it."""
+    Pages are fetched a few at a time, in order. An empty page never counts toward
+    the stop rule, since it says nothing about what is on it."""
 
     @staticmethod
     def _payload(page: int) -> Raw:
@@ -141,22 +139,18 @@ class Apple(Adapter):
 
     @staticmethod
     def _add(
-        rows: dict[str, Raw], results: Iterable[Raw], streak: Streak | None = None
-    ) -> None:
-        """One row per posting, so repeats across pages vanish."""
-        results = list(results)
-        for raw in results:
-            if key := row_id(raw):
-                rows[key] = raw
-        if streak:
-            streak.add(row_id(raw) for raw in results if row_id(raw))
+        rows: dict[str, Raw], results: Iterable[Raw], stop: KnownRun | None = None
+    ) -> bool:
+        """One row per posting, so repeats across pages vanish. True = stop here."""
+        results = [raw for raw in results if row_id(raw)]
+        rows.update((row_id(raw), raw) for raw in results)
+        return bool(stop) and stop.reached(row_id(raw) for raw in results)
 
     async def _crawl(
-        self, pages: Iterable[int], rows: dict[str, Raw], streak: Streak | None = None
+        self, pages: Iterable[int], rows: dict[str, Raw], stop: KnownRun | None = None
     ) -> list[int]:
         """Fetches pages a few at a time into rows, one batch after the next so the
-        streak sees them in order. With a streak it stops once enough pages in a row
-        held nothing new. Returns the pages that gave up."""
+        stop rule sees them in order. Returns the pages that gave up."""
         todo: list[int] = list(pages)
         sem = asyncio.Semaphore(CONCURRENCY)
 
@@ -166,19 +160,22 @@ class Apple(Adapter):
                 return page, (await self._page(page)).get("searchResults") or []
 
         failed: list[int] = []
+        done = False
         for i in range(0, len(todo), CONCURRENCY):
             for page, results in await asyncio.gather(
                 *(one(p) for p in todo[i : i + CONCURRENCY])
             ):
                 if results:
-                    self._add(rows, results, streak)
+                    done = self._add(rows, results, stop) or done
                 else:
                     failed.append(page)
-            if streak and streak.done:
+            if done:
                 break
         return failed
 
-    async def fetch_jobs(self, client: httpx.AsyncClient, known: Set[str]) -> list[Job]:
+    async def fetch_jobs(
+        self, client: httpx.AsyncClient, known: Set[str]
+    ) -> list[RawJob]:
         first = await self._page(1)
         results: list[Raw] = first.get("searchResults") or []
         if not results:
@@ -187,10 +184,10 @@ class Apple(Adapter):
         pages: int = math.ceil((first.get("totalRecords") or per_page) / per_page)
 
         rows: dict[str, Raw] = {}
-        streak = Streak(known)
-        self._add(rows, results, streak)
+        stop = KnownRun(known)
+        done = self._add(rows, results, stop)
         missing: list[int] = (
-            [] if streak.done else await self._crawl(range(2, pages + 1), rows, streak)
+            [] if done else await self._crawl(range(2, pages + 1), rows, stop)
         )
         if missing:  # one more go at the pages that gave up, after a pause
             await asyncio.sleep(5)
@@ -201,7 +198,7 @@ class Apple(Adapter):
             print(f"Apple: pages {sorted(missing)} never came back, retry next run")
         return [self._parse(raw) for raw in rows.values()]
 
-    def _parse(self, raw: Raw) -> Job:
+    def _parse(self, raw: Raw) -> RawJob:
         job_id: str = row_id(raw)
         slug = raw.get("transformedPostingTitle")
         return self.job(

@@ -1,5 +1,5 @@
 [project]
-name = "backend"
+name = "ats-mesh"
 version = "0.1.0"
 description = "Pull open roles from many company career sites into one filtered list"
 authors = [
@@ -7,7 +7,6 @@ authors = [
 ]
 requires-python = ">=3.14"
 dependencies = [
-    "curl-cffi>=0.16.3",
     "fastapi>=0.115",
     "httpx[http2]>=0.28.1",
     "openpyxl>=3.1.5",
@@ -15,14 +14,21 @@ dependencies = [
     "uvicorn>=0.30",
 ]
 
+[project.scripts]
+ats-mesh = "backend.cli:main"
+
 [build-system]
 requires = ["uv_build>=0.12.7,<0.13.0"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "backend"
+module-root = "backend/src"
 
 [tool.ruff]
 target-version = "py314"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
-ignore = ["E501", "F821", "PYI025"]
+ignore = ["E501", "F821", "PYI025", "RUF028"]
 unfixable = ["F401"]

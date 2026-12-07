@@ -4,10 +4,10 @@ from typing import Any
 
 import httpx
 
+from backend.adapters import net
 from backend.adapters.base import Adapter, split_locations
-from backend.core import net
-from backend.core.dates import eastern_date
-from backend.core.models import Job, Raw
+from backend.dates import eastern_date
+from backend.models import Raw, RawJob
 
 URL = "https://careers.docusign.com/api/jobs"
 LIMIT = 100  # a guess at the server's maximum
@@ -34,7 +34,9 @@ class Docusign(Adapter):
     async def _jobs(self, client: httpx.AsyncClient, page: int) -> list[Raw]:
         return (await self._page(client, page)).get("jobs") or []
 
-    async def fetch_jobs(self, client: httpx.AsyncClient, known: Set[str]) -> list[Job]:
+    async def fetch_jobs(
+        self, client: httpx.AsyncClient, known: Set[str]
+    ) -> list[RawJob]:
         first = await self._page(client, 1)
         raws: list[Raw] = first.get("jobs") or []
         if not raws:
@@ -46,7 +48,7 @@ class Docusign(Adapter):
         )
         return [self._parse(raw["data"]) for raw in raws]
 
-    def _parse(self, d: Raw) -> Job:
+    def _parse(self, d: Raw) -> RawJob:
         return self.job(
             d["req_id"],
             d["title"],
