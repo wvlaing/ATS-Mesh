@@ -62,7 +62,9 @@ export function ResizableTable<C extends Col>({
   useEffect(() => {
     const wrap = wrapRef.current
     if (!wrap) return
-    const observer = new ResizeObserver(() => setAvailable(wrap.clientWidth))
+    const observer = new ResizeObserver(() => {
+      if (wrap.clientWidth) setAvailable(wrap.clientWidth) // 0 while the tab is hidden
+    })
     observer.observe(wrap)
     return () => observer.disconnect()
   }, [])

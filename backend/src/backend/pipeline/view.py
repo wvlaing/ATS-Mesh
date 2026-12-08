@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from backend import db
+from backend.companies import hidden_companies
 from backend.config import MAX_AGE_DAYS, USER_DIR, settings_file
 from backend.dates import today
 from backend.models import CleanJob, Raw
@@ -110,8 +111,12 @@ def passes(job: CleanJob, rules: Rules) -> bool:
 def load_view() -> list[CleanJob]:
     """The jobs to show, newest first."""
     filters = load_filters()
+    hidden = hidden_companies()
     kept = [
-        j for j in db.load_clean() if passes(j, filters.for_company(j.company_name))
+        j
+        for j in db.load_clean()
+        if j.company_name not in hidden
+        and passes(j, filters.for_company(j.company_name))
     ]
     kept.sort(key=lambda j: (j.date, j.first_seen), reverse=True)
     return kept

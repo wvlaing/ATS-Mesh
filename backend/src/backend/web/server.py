@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from starlette.types import Scope
 
 from backend import db
-from backend.companies import load_companies
+from backend.companies import hidden_companies, load_companies, set_enabled
 from backend.config import FRONTEND_DIST
 from backend.dates import EASTERN
 from backend.models import CleanJob
@@ -31,6 +31,13 @@ class FilterEdit(BaseModel):
     applies_to: str
     type: str  # "title" or "location"
     keyword: str
+
+
+class CompanyToggle(BaseModel):
+    """The body of POST /api/companies."""
+
+    name: str
+    enabled: bool
 
 
 @dataclass
@@ -65,6 +72,8 @@ def job_row(job: CleanJob) -> dict[str, str | None]:
 def filters_view(kept: int | None = None) -> dict[str, Any]:
     """The Filters table. `kept` is only sent after an edit."""
     view = filter_rows(c["name"] for c in load_companies())
+    view["configured"] = [c["name"] for c in load_companies()]  # these get a toggle
+    view["disabled"] = sorted(hidden_companies())
     if kept is not None:
         view["kept"] = kept
     return view
@@ -154,6 +163,13 @@ def get_filters():
 def post_filters(edit: FilterEdit):
     names = [c["name"] for c in load_companies()]
     edit_filter(edit.action, edit.applies_to, edit.type, edit.keyword, names)
+    return filters_view(len(load_view()))
+
+
+@app.post("/api/companies")
+def post_company(toggle: CompanyToggle):
+    if not set_enabled(toggle.name, toggle.enabled):
+        raise FilterError(f"Unknown company {toggle.name!r}")
     return filters_view(len(load_view()))
 
 

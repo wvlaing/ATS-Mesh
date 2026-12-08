@@ -763,3 +763,36 @@ td.section .fold {
 .filter-bar {
   min-height: 4.2rem;
 }
+
+/* On/off switch at the right of a company name on the Filters tab */
+.switch {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 1.9rem;
+  height: 1.1rem;
+  margin: 0 0 0 auto;
+  background: var(--muted);
+  border-radius: 1rem;
+  cursor: pointer;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 0.15rem;
+  left: 0.15rem;
+  width: 0.8rem;
+  height: 0.8rem;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.15s;
+}
+
+.switch:checked {
+  background: var(--accent);
+}
+
+.switch:checked::after {
+  transform: translateX(0.8rem);
+}

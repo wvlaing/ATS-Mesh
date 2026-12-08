@@ -25,6 +25,8 @@ export type FilterRow = { applies_to: string; type: string; keyword: string }
 export type FiltersResponse = {
   rows: FilterRow[]
   companies: string[]
+  configured: string[] // the ones in companies.json
+  disabled: string[] // hidden from Home
   kept?: number // only after an edit: how many jobs pass the filters now
 }
 

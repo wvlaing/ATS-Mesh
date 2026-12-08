@@ -32,10 +32,14 @@ const companyId = (name: string) =>
 
 /** Server rows -> companies, each with only the sections that have entries
  *  (All Companies always has Titles and Locations so there is somewhere to add). */
-function groupFilters(rows: FilterRow[]): Group[] {
+function groupFilters(rows: FilterRow[], companies: string[]): Group[] {
   const entries = new Map<string, { name: string; types: Map<string, string[]> }>()
   const everyone = { name: ALL, types: new Map<string, string[]>() }
   entries.set('all', everyone)
+  // every company gets a line, with or without filters
+  for (const name of companies) {
+    entries.set(companyId(name), { name, types: new Map<string, string[]>() })
+  }
   for (const r of rows) {
     const id = companyId(r.applies_to)
     const entry = entries.get(id) ?? { name: r.applies_to, types: new Map<string, string[]>() }
@@ -58,11 +62,12 @@ function groupFilters(rows: FilterRow[]): Group[] {
 /** The rows the table shows right now: respects folding, the search box and the sort. */
 function treeRows(
   rows: FilterRow[],
+  names: string[],
   terms: string[],
   sort: { key: SortKey; dir: 1 | -1 },
   expanded: ReadonlySet<string>,
 ) {
-  const groups = groupFilters(rows)
+  const groups = groupFilters(rows, names)
   const everyone = groups.filter((g) => g.id === 'all')
   const companies = groups
     .filter((g) => g.id !== 'all')
@@ -85,7 +90,8 @@ function treeRows(
           : sec.items,
       }))
       .filter(({ items }) => !searching || items.length)
-    if (searching && !sections.length) continue
+    const nameMatches = terms.every((t) => g.name.toLowerCase().includes(t))
+    if (searching && !sections.length && !nameMatches) continue
     const count = sections.reduce((n, s) => n + s.items.length, 0)
     matches += count
     out.push({ kind: 'company', id: 'co:' + g.id, name: g.name, count })
@@ -148,7 +154,7 @@ export function FiltersTab({ visible, onChanged }: Props) {
     [deferredSearch],
   )
   const tree = useMemo(
-    () => treeRows(data?.rows ?? [], terms, sort, expanded),
+    () => treeRows(data?.rows ?? [], data?.companies ?? [], terms, sort, expanded),
     [data, terms, sort, expanded],
   )
 
@@ -188,6 +194,21 @@ export function FiltersTab({ visible, onChanged }: Props) {
     }
   }
 
+  async function setEnabled(name: string, enabled: boolean) {
+    try {
+      const next = await postJSON<FiltersResponse>('/api/companies', { name, enabled })
+      setData(next)
+      setError('')
+      setMessage(
+        `${name} is ${enabled ? 'on' : 'off'}. ` +
+          `${fmt.format(next.kept ?? 0)} roles now pass the filters.`,
+      )
+      onChanged()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    }
+  }
+
   async function save(e: FormEvent) {
     e.preventDefault()
     if (await editFilter('add', { applies_to: appliesTo.trim(), type, keyword })) {
@@ -204,6 +225,8 @@ export function FiltersTab({ visible, onChanged }: Props) {
   }
 
   const total = data?.rows.length ?? 0
+  const configured = new Set(data?.configured.map(companyId))
+  const disabled = new Set(data?.disabled.map(companyId))
   const statusText = loadFailed
     ? 'Could not load filters'
     : message ||
@@ -255,7 +278,22 @@ export function FiltersTab({ visible, onChanged }: Props) {
             if (row.kind === 'company') {
               return (
                 <tr key={row.id} className="group-row level-0" onClick={() => toggle(row.id)}>
-                  <td title={row.name}>{fold(row.id, row.name)}</td>
+                  <td title={row.name}>
+                    <div className="cell-flex">
+                      {fold(row.id, row.name)}
+                      {configured.has(companyId(row.name)) && (
+                        <input
+                          type="checkbox"
+                          role="switch"
+                          className="switch"
+                          aria-label={`Show ${row.name} jobs`}
+                          checked={!disabled.has(companyId(row.name))}
+                          onClick={(e) => e.stopPropagation()} // don't fold the row too
+                          onChange={(e) => setEnabled(row.name, e.target.checked)}
+                        />
+                      )}
+                    </div>
+                  </td>
                   <td className="muted">{row.count === 1 ? '1 filter' : `${row.count} filters`}</td>
                 </tr>
               )

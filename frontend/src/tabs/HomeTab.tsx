@@ -1,4 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
+import type { UIEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { getJSON, type Job } from '../api'
 import { HeaderMenu, type ColumnFilter, type Sort } from '../components/HeaderMenu'
@@ -34,6 +35,8 @@ const COLUMNS: JobCol[] = [
 const PAGE_DAYS = 7
 const PAGE_LABELS = ['Last 7 days', '8 to 14 days ago', '15 to 21 days ago', '22 to 28 days ago']
 const DAY_MS = 86_400_000
+// rows drawn at a time; more are added as you scroll (drawing thousands at once is slow)
+const ROW_STEP = 200
 
 /** Whole days between a YYYY-MM-DD date and today (local), or null if unreadable. */
 function ageInDays(posted: string): number | null {
@@ -80,10 +83,12 @@ export function HomeTab({ jobsVersion, visible, slots }: Props) {
   const { status, running, lost, finished, refresh } = usePull()
   const [jobs, setJobs] = useState<Job[]>([])
   const [loadFailed, setLoadFailed] = useState(false)
+  const [loaded, setLoaded] = useState(false)
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState<Partial<Record<JobKey, ColumnFilter>>>({})
   const [sort, setSort] = useState<Sort | null>(DEFAULT_SORT)
   const [page, setPage] = useState(0)
+  const [shown, setShown] = useState(ROW_STEP)
   const [menu, setMenu] = useState<{ key: JobKey; top: number; left: number } | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
 
@@ -94,6 +99,7 @@ export function HomeTab({ jobsVersion, visible, slots }: Props) {
       .then((rows) => {
         if (stale) return
         setJobs(rows)
+        setLoaded(true)
         setLoadFailed(false)
       })
       .catch((err) => {
@@ -155,6 +161,12 @@ export function HomeTab({ jobsVersion, visible, slots }: Props) {
     [jobs, menu],
   )
   const menuCol = menu && COLUMNS.find((c) => c.key === menu.key)
+
+  function showMore(e: UIEvent) {
+    const box = e.target as HTMLElement
+    const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 600
+    if (nearBottom && shown < view.length) setShown(shown + ROW_STEP)
+  }
 
   function clearFilters() {
     setFilters({})
@@ -253,73 +265,82 @@ export function HomeTab({ jobsVersion, visible, slots }: Props) {
           slots.refresh,
         )}
 
-      <ResizableTable
-        name="jobs"
-        columns={COLUMNS}
-        headProps={(c) => ({
-          className: isFiltered(filters[c.key] ?? NO_FILTER) ? 'filtered' : undefined,
-          'aria-sort':
-            sort?.key === c.key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none',
-        })}
-        renderHead={(c) => (
-          <>
-            {/* clicking the name sorts (A to Z, then Z to A); the arrow opens the menu */}
-            <button
-              type="button"
-              className="head-main"
-              onClick={() =>
-                setSort({
-                  key: c.key,
-                  dir: sort?.key === c.key ? (sort.dir === 1 ? -1 : 1) : (c.firstDir ?? 1),
-                })
-              }
-            >
-              <span className="head-label">{c.label}</span>
-              <span className="head-sort">
-                {sort?.key === c.key ? (sort.dir === 1 ? '▲' : '▼') : ''}
-              </span>
-            </button>
-            <button
-              type="button"
-              className="head-menu"
-              aria-label={`Filter and sort ${c.label}`}
-              onClick={(e) => toggleMenu(c, e.currentTarget.closest('th') as HTMLElement)}
-            >
-              {'▾'}
-            </button>
-          </>
-        )}
-      >
-        {view.length ? (
-          view.map(({ job }, i) => {
-            const href = safeUrl(job.url)
-            return (
-              <tr key={i}>
-                <td className="ats-cell" title={job.ats}><AtsLogo ats={job.ats} /></td>
-                <td title={job.company}>{job.company}</td>
-                <td title={job.title}>
-                  {href ? (
-                    <a href={href} target="_blank" rel="noopener noreferrer">
-                      {job.title}
-                    </a>
-                  ) : (
-                    job.title
-                  )}
-                </td>
-                <td title={job.location}>{job.location}</td>
-                <td title={job.work_mode ?? ''}>{job.work_mode}</td>
-                <td title={job.posted}>{job.posted}</td>
-              </tr>
-            )
-          })
-        ) : (
-          <tr>
-            <td className="empty" colSpan={COLUMNS.length}>
-              {jobs.length ? 'No rows match on this page' : 'No roles yet. Press the refresh button to pull jobs.'}
-            </td>
-          </tr>
-        )}
-      </ResizableTable>
+      {/* the table scrolls inside itself; this catches that without adding a box */}
+      <div style={{ display: 'contents' }} onScrollCapture={showMore}>
+        <ResizableTable
+          name="jobs"
+          columns={COLUMNS}
+          headProps={(c) => ({
+            className: isFiltered(filters[c.key] ?? NO_FILTER) ? 'filtered' : undefined,
+            'aria-sort':
+              sort?.key === c.key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none',
+          })}
+          renderHead={(c) => (
+            <>
+              {/* clicking the name sorts (A to Z, then Z to A); the arrow opens the menu */}
+              <button
+                type="button"
+                className="head-main"
+                onClick={() =>
+                  setSort({
+                    key: c.key,
+                    dir: sort?.key === c.key ? (sort.dir === 1 ? -1 : 1) : (c.firstDir ?? 1),
+                  })
+                }
+              >
+                <span className="head-label">{c.label}</span>
+                <span className="head-sort">
+                  {sort?.key === c.key ? (sort.dir === 1 ? '▲' : '▼') : ''}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="head-menu"
+                aria-label={`Filter and sort ${c.label}`}
+                onClick={(e) => toggleMenu(c, e.currentTarget.closest('th') as HTMLElement)}
+              >
+                {'▾'}
+              </button>
+            </>
+          )}
+        >
+          {view.length ? (
+            view.slice(0, shown).map(({ job }, i) => {
+              const href = safeUrl(job.url)
+              return (
+                <tr key={i}>
+                  <td className="ats-cell" title={job.ats}><AtsLogo ats={job.ats} /></td>
+                  <td title={job.company}>{job.company}</td>
+                  <td title={job.title}>
+                    {href ? (
+                      <a href={href} target="_blank" rel="noopener noreferrer">
+                        {job.title}
+                      </a>
+                    ) : (
+                      job.title
+                    )}
+                  </td>
+                  <td title={job.location}>{job.location}</td>
+                  <td title={job.work_mode ?? ''}>{job.work_mode}</td>
+                  <td title={job.posted}>{job.posted}</td>
+                </tr>
+              )
+            })
+          ) : (
+            <tr>
+              <td className="empty" colSpan={COLUMNS.length}>
+                {jobs.length
+                  ? 'No rows match on this page'
+                  : loadFailed
+                    ? 'Could not load data'
+                    : loaded
+                      ? 'No roles yet. Press the refresh button to pull jobs.'
+                      : 'Loading jobs...'}
+              </td>
+            </tr>
+          )}
+        </ResizableTable>
+      </div>
 
       {visible && menu && menuCol && (
         <HeaderMenu
