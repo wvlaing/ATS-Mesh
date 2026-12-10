@@ -5,6 +5,7 @@ full:    everything is read again and existing rows are updated.
 """
 
 import asyncio
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -12,7 +13,7 @@ import httpx
 
 from backend import db
 from backend.adapters import ADAPTERS
-from backend.companies import load_companies
+from backend.companies import load_companies, save_pull_times
 from backend.models import Company
 from backend.pipeline import clean
 
@@ -31,11 +32,13 @@ async def _pull(full: bool, on_progress: Progress | None) -> PullResult:
     companies = load_companies()
     known = db.known_ids()
     done = new = failed = 0
+    times: dict[str, float] = {}
 
     async def one(client: httpx.AsyncClient, company: Company) -> None:
         nonlocal done, new, failed
         name = company["name"]
         saved = known.get(name, set())
+        start = time.monotonic()
         try:
             adapter = ADAPTERS[company["ats"]](company)
             # A full pull tells the adapter we have nothing, so it never stops early.
@@ -44,12 +47,16 @@ async def _pull(full: bool, on_progress: Progress | None) -> PullResult:
             # saved company by company, so stopping halfway keeps what finished
             await asyncio.to_thread(db.save_raw, jobs)
         except Exception as e:  # one broken site must not sink the rest
-            print(f"{name}: failed ({e!r})")
+            times[name] = round(time.monotonic() - start, 1)
+            print(f"{name}: failed after {times[name]}s ({e!r})")
             failed += 1
         else:
             fresh = sum(j.ats_job_id not in saved for j in jobs)
             new += fresh
-            print(f"{name}: {len(jobs)} read, {fresh} new")
+            times[name] = round(time.monotonic() - start, 1)
+            # some adapters only return the new jobs, so count the listed ones too
+            read = max(adapter.listed, len(jobs))
+            print(f"{name}: {read} read, {fresh} new, {times[name]}s")
         done += 1
         if on_progress:
             on_progress(done, len(companies))
@@ -58,6 +65,7 @@ async def _pull(full: bool, on_progress: Progress | None) -> PullResult:
         headers=HEADERS, timeout=30, follow_redirects=True
     ) as client:
         await asyncio.gather(*(one(client, c) for c in companies))
+    save_pull_times(times)
     return PullResult(new, failed)
 
 

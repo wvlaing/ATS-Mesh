@@ -45,6 +45,7 @@ class Adapter(ABC):
     def __init__(self, company: Company) -> None:
         self.company = company
         self.access = company["access"]
+        self.listed = 0  # jobs newest_first has gone through
 
     def job(
         self,
@@ -99,6 +100,7 @@ class Adapter(ABC):
                     return
                 ids = [str(job_id(r)) for r in fresh]
                 listed.update(ids)
+                self.listed += len(ids)
                 yield fresh
                 if stop.reached(ids):
                     return

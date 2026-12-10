@@ -74,6 +74,22 @@ def count_raw() -> int:
         return con.execute("SELECT COUNT(*) FROM raw_jobs").fetchone()[0]
 
 
+def raw_counts() -> dict[str, int]:
+    """{company name: how many jobs we have saved}"""
+    with connect() as con:
+        rows = con.execute(
+            "SELECT company_name, COUNT(*) FROM raw_jobs GROUP BY company_name"
+        )
+        return dict(rows.fetchall())
+
+
+def delete_company(name: str) -> None:
+    with connect() as con:
+        for table in ("clean_jobs", "raw_jobs"):
+            query = sql.SQL("DELETE FROM {} WHERE lower(company_name) = lower(%s)")
+            con.execute(query.format(sql.Identifier(table)), (name,))
+
+
 def known_ids() -> dict[str, set[str]]:
     """{company name: the ats_job_ids we already have}"""
     known: defaultdict[str, set[str]] = defaultdict(set)

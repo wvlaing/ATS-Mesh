@@ -448,32 +448,42 @@ th.filtered .head-menu {
   font-size: 0.8rem;
 }
 
-/* Add tab form: input with the button underneath */
+/* Companies tab: the add form sits on one row above the table */
 .add-form {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: flex-end;
   gap: var(--space-2);
 }
 
-.add-form input,
-.add-form button {
-  padding: var(--space-2) var(--space-3);
-  font: inherit;
-  color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 4px;
+.add-form h2 {
+  width: 100%;
+  margin: 0;
+  font-size: 1.1rem;
 }
 
-.add-form button {
-  background: var(--accent);
-  color: #fff;
-  border-color: var(--accent);
-  cursor: pointer;
+.add-form input {
+  height: 2.25rem;
+  padding: 0 0.75rem;
 }
 
-.add-form button:hover {
-  background: var(--accent-hover);
+.add-form .btn {
+  height: 2.25rem;
+}
+
+.add-result {
+  min-height: 1.6rem;
+  margin-block: var(--space-2);
+  font-size: 0.9rem;
+}
+
+.add-result.error {
+  margin-block: var(--space-2);
+}
+
+.companies .grid-wrap {
+  max-height: calc(100vh - 22rem);
+  min-height: 16rem;
 }
 
 /* Row under a table: count on one side, buttons on the other */
@@ -764,7 +774,7 @@ td.section .fold {
   min-height: 4.2rem;
 }
 
-/* On/off switch at the right of a company name on the Filters tab */
+/* On/off switch at the right of a company name on the Companies tab */
 .switch {
   appearance: none;
   position: relative;

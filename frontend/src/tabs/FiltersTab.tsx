@@ -194,21 +194,6 @@ export function FiltersTab({ visible, onChanged }: Props) {
     }
   }
 
-  async function setEnabled(name: string, enabled: boolean) {
-    try {
-      const next = await postJSON<FiltersResponse>('/api/companies', { name, enabled })
-      setData(next)
-      setError('')
-      setMessage(
-        `${name} is ${enabled ? 'on' : 'off'}. ` +
-          `${fmt.format(next.kept ?? 0)} roles now pass the filters.`,
-      )
-      onChanged()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
-    }
-  }
-
   async function save(e: FormEvent) {
     e.preventDefault()
     if (await editFilter('add', { applies_to: appliesTo.trim(), type, keyword })) {
@@ -225,8 +210,6 @@ export function FiltersTab({ visible, onChanged }: Props) {
   }
 
   const total = data?.rows.length ?? 0
-  const configured = new Set(data?.configured.map(companyId))
-  const disabled = new Set(data?.disabled.map(companyId))
   const statusText = loadFailed
     ? 'Could not load filters'
     : message ||
@@ -279,20 +262,7 @@ export function FiltersTab({ visible, onChanged }: Props) {
               return (
                 <tr key={row.id} className="group-row level-0" onClick={() => toggle(row.id)}>
                   <td title={row.name}>
-                    <div className="cell-flex">
-                      {fold(row.id, row.name)}
-                      {configured.has(companyId(row.name)) && (
-                        <input
-                          type="checkbox"
-                          role="switch"
-                          className="switch"
-                          aria-label={`Show ${row.name} jobs`}
-                          checked={!disabled.has(companyId(row.name))}
-                          onClick={(e) => e.stopPropagation()} // don't fold the row too
-                          onChange={(e) => setEnabled(row.name, e.target.checked)}
-                        />
-                      )}
-                    </div>
+                    {fold(row.id, row.name)}
                   </td>
                   <td className="muted">{row.count === 1 ? '1 filter' : `${row.count} filters`}</td>
                 </tr>

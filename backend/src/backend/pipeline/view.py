@@ -5,10 +5,11 @@ import threading
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
 
 from backend import db
 from backend.companies import hidden_companies
-from backend.config import MAX_AGE_DAYS, USER_DIR, settings_file
+from backend.config import DEFAULTS_DIR, MAX_AGE_DAYS, USER_DIR, settings_file
 from backend.dates import today
 from backend.models import CleanJob, Raw
 
@@ -56,15 +57,28 @@ def _read() -> Raw:
     return json.loads(settings_file("filters.json").read_text(encoding="utf-8"))
 
 
-def _write(data: Raw) -> None:
-    """Edits always go to data/user/, so the default file is never touched."""
-    USER_DIR.mkdir(parents=True, exist_ok=True)
-    path = USER_DIR / "filters.json"
+def _write(data: Raw, path: Path = USER_DIR / "filters.json") -> None:
+    """Edits go to data/user/; only removing a company touches the default file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".json.tmp")
     tmp.write_text(
         json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     tmp.replace(path)  # never leaves a half-written file behind
+
+
+def remove_company_filters(name: str) -> None:
+    """Drop a company's filters from both the default file and yours."""
+    with _LOCK:
+        for path in (DEFAULTS_DIR / "filters.json", USER_DIR / "filters.json"):
+            if not path.exists():
+                continue
+            data = json.loads(path.read_text(encoding="utf-8"))
+            blocks = data.get("company_filters") or {}
+            if found := [c for c in blocks if _norm(c) == _norm(name)]:
+                for company in found:
+                    del blocks[company]
+                _write(data, path)
 
 
 def load_filters() -> Filters:
@@ -108,10 +122,10 @@ def passes(job: CleanJob, rules: Rules) -> bool:
     return not any(word in title for word in rules.title_words)
 
 
-def load_view() -> list[CleanJob]:
-    """The jobs to show, newest first."""
+def load_view(include_hidden: bool = False) -> list[CleanJob]:
+    """The jobs to show, newest first. include_hidden keeps switched-off companies."""
     filters = load_filters()
-    hidden = hidden_companies()
+    hidden = set() if include_hidden else hidden_companies()
     kept = [
         j
         for j in db.load_clean()

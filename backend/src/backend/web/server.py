@@ -1,5 +1,6 @@
 import threading
 import traceback
+from collections import Counter
 from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass
 from datetime import datetime
@@ -14,11 +15,11 @@ from pydantic import BaseModel
 from starlette.types import Scope
 
 from backend import db
-from backend.companies import hidden_companies, load_companies, set_enabled
+from backend.companies import hidden_companies, load_companies, pull_times, set_enabled
 from backend.config import FRONTEND_DIST
 from backend.dates import EASTERN
 from backend.models import CleanJob
-from backend.pipeline import clean, pull
+from backend.pipeline import add, clean, pull
 from backend.pipeline.view import FilterError, edit_filter, filter_rows, load_view
 
 HAS_PAGE = (FRONTEND_DIST / "index.html").is_file()  # is the React app built?
@@ -38,6 +39,13 @@ class CompanyToggle(BaseModel):
 
     name: str
     enabled: bool
+
+
+class NewCompany(BaseModel):
+    """The body of POST /api/companies/add."""
+
+    name: str
+    url: str
 
 
 @dataclass
@@ -72,11 +80,29 @@ def job_row(job: CleanJob) -> dict[str, str | None]:
 def filters_view(kept: int | None = None) -> dict[str, Any]:
     """The Filters table. `kept` is only sent after an edit."""
     view = filter_rows(c["name"] for c in load_companies())
-    view["configured"] = [c["name"] for c in load_companies()]  # these get a toggle
-    view["disabled"] = sorted(hidden_companies())
     if kept is not None:
         view["kept"] = kept
     return view
+
+
+def companies_view() -> list[dict[str, Any]]:
+    """The Companies table."""
+    total = db.raw_counts()
+    # switched-off companies still show how many of their jobs pass the filters
+    passing = Counter(j.company_name for j in load_view(include_hidden=True))
+    hidden = hidden_companies()
+    times = pull_times()
+    return [
+        {
+            "name": c["name"],
+            "ats": c["ats"],
+            "total": total.get(c["name"], 0),
+            "filtered": passing[c["name"]],
+            "enabled": c["name"] not in hidden,
+            "seconds": times.get(c["name"]),
+        }
+        for c in load_companies()
+    ]
 
 
 def start_pull(full: bool = False) -> None:
@@ -137,8 +163,9 @@ async def same_origin_only(request: Request, call_next):
 
 
 # The page shows the "error" text of a failed request.
+@app.exception_handler(add.AddError)
 @app.exception_handler(FilterError)
-async def bad_edit(_: Request, e: FilterError):
+async def bad_edit(_: Request, e: ValueError):
     return JSONResponse({"error": str(e)}, status_code=400)
 
 
@@ -166,11 +193,22 @@ def post_filters(edit: FilterEdit):
     return filters_view(len(load_view()))
 
 
+@app.get("/api/companies")
+def get_companies():
+    return companies_view()
+
+
 @app.post("/api/companies")
 def post_company(toggle: CompanyToggle):
     if not set_enabled(toggle.name, toggle.enabled):
         raise FilterError(f"Unknown company {toggle.name!r}")
-    return filters_view(len(load_view()))
+    return companies_view()
+
+
+@app.post("/api/companies/add")
+def post_new_company(new: NewCompany):
+    message = add.add(new.name, new.url)
+    return {"message": message, "companies": companies_view()}
 
 
 @app.get("/api/status")

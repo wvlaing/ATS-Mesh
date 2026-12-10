@@ -74,7 +74,7 @@ export type HeaderSlots = {
 }
 
 type Props = {
-  jobsVersion: number // bumped when an edit on the Filters tab changes what passes
+  jobsVersion: number // bumped when an edit on another tab changes what passes
   visible: boolean
   slots: HeaderSlots // spots in the page header that this tab draws into
 }

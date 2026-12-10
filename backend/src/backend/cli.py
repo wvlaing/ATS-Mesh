@@ -3,6 +3,8 @@
 uv run ats-mesh            start the server (Ctrl+C stops it)
 uv run ats-mesh refresh    pull new jobs once and exit
 uv run ats-mesh full       pull everything again once and exit
+uv run ats-mesh --orgs update      add missing companies to your list
+uv run ats-mesh --orgs rm "Name"   delete a company, its filters and its jobs
 """
 
 import argparse
@@ -110,11 +112,24 @@ def serve() -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(prog="ats-mesh")
     parser.add_argument("command", nargs="?", choices=["refresh", "full"])
-    command = parser.parse_args().command
+    parser.add_argument("--orgs", nargs="+", metavar=("update | rm", "NAME"))
+    args = parser.parse_args()
+    command, orgs_args = args.command, args.orgs
+    if orgs_args and not (
+        orgs_args == ["update"] or (len(orgs_args) == 2 and orgs_args[0] == "rm")
+    ):
+        parser.error('use --orgs update, or --orgs rm "Company Name"')
     code = 0
     try:
         ensure_database()
-        if command:
+        if orgs_args:
+            from backend import orgs
+
+            if orgs_args[0] == "update":
+                orgs.update()
+            else:
+                orgs.remove(orgs_args[1])
+        elif command:
             from backend.pipeline import pull
 
             pull.run(full=command == "full")

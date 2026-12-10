@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { AddTab } from './tabs/AddTab'
+import { CompaniesTab } from './tabs/CompaniesTab'
 import { FiltersTab } from './tabs/FiltersTab'
 import { HomeTab } from './tabs/HomeTab'
 
 const TABS = [
   ['home', 'Home'],
-  ['add', 'Add'],
+  ['companies', 'Companies'],
   ['filters', 'Filters'],
 ] as const
 type Tab = (typeof TABS)[number][0]
@@ -17,7 +17,7 @@ function tabFromHash(): Tab {
 
 function App() {
   const [tab, setTab] = useState(tabFromHash)
-  const [jobsVersion, setJobsVersion] = useState(0) // bumped when the filters change
+  const [jobsVersion, setJobsVersion] = useState(0) // bumped when filters or companies change
   // spots in the header that the Home tab draws its search, status and refresh into
   const [searchSlot, setSearchSlot] = useState<HTMLElement | null>(null)
   const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null)
@@ -58,8 +58,8 @@ function App() {
             slots={{ search: searchSlot, status: statusSlot, refresh: refreshSlot }}
           />
         </section>
-        <section hidden={tab !== 'add'}>
-          <AddTab />
+        <section className="companies" hidden={tab !== 'companies'}>
+          <CompaniesTab visible={tab === 'companies'} onChanged={() => setJobsVersion((v) => v + 1)} />
         </section>
         <section className="filters" hidden={tab !== 'filters'}>
           <FiltersTab visible={tab === 'filters'} onChanged={() => setJobsVersion((v) => v + 1)} />

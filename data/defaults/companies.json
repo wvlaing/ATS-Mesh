@@ -1,106 +1,224 @@
 {
   "ats": {
     "greenhouse": {
-      "Stripe": { "board_token": "stripe" },
-      "Block": { "board_token": "block" },
-      "Brex": { "board_token": "brex" },
-      "Datadog": { "board_token": "datadog" },
-      "Adyen": { "board_token": "adyen" },
-      "Databricks": { "board_token": "databricks" },
-      "AlphaSense": { "board_token": "alphasense" },
-      "Zscaler": { "board_token": "zscaler" },
-      "Rubrik": { "board_token": "rubrik" },
-      "Twilio": { "board_token": "twilio" },
-      "SoFi": { "board_token": "sofitechsolutions" },
-      "GitLab": { "board_token": "gitlab" },
-      "Cloudflare": { "board_token": "cloudflare" },
-      "Elastic": { "board_token": "elastic" },
-      "Asana": { "board_token": "asana" },
-      "Five9": { "board_token": "five9" },
-      "Nebius": { "board_token": "nebius" },
-      "Addepar": { "board_token": "addepar1" },
-      "Precisely": { "board_token": "preciselyusjobs" },
-      "Ping": { "board_token": "pingidentity" },
-      "Payoneer": { "board_token": "payoneer" },
-      "Sumo Logic": { "board_token": "sumologic" },
-      "Anaplan": { "board_token": "anaplan" },
-      "Onestream": { "board_token": "onestream" },
-      "Connectwise": { "board_token": "connectwise" },
-      "Samsara": { "board_token": "samsara" },
-      "Gong": { "board_token": "gongio" },
-      "Verkada": { "board_token": "verkada" },
-      "Motive": { "board_token": "gomotive" },
-      "Airbnb": { "board_token": "airbnb" },
-      "Affirm": { "board_token": "affirm" },
-      "Okta": { "board_token": "okta" },
-      "Box": { "board_token": "boxinc" },
-      "Coinbase": { "board_token": "coinbase" },
-      "Hubspot": { "board_token": "hubspotjobs" },
-      "6sense": { "board_token": "6sense" },
-      "Calendly": { "board_token": "calendly" },
-      "Postscript": { "board_token": "postscript" },
-      "Cribl": { "board_token": "cribl" },
-      "Attentive": { "board_token": "attentive" },
-      "Alloy": { "board_token": "alloy" },
-      "Allego": { "board_token": "allego" },
-      "Branch": { "board_token": "branch" },
-      "SentinalOne": { "board_token": "sentinellabs" },
-      "Figure": { "board_token": "figure" },
-      "SeatGeek": { "board_token": "seatgeek" },
-      "Chainguard": { "board_token": "chainguard" },
-      "Turing": { "board_token": "turing" }
+      "Stripe": {
+        "board_token": "stripe"
+      },
+      "Block": {
+        "board_token": "block"
+      },
+      "Datadog": {
+        "board_token": "datadog"
+      },
+      "Adyen": {
+        "board_token": "adyen"
+      },
+      "Databricks": {
+        "board_token": "databricks"
+      },
+      "AlphaSense": {
+        "board_token": "alphasense"
+      },
+      "Zscaler": {
+        "board_token": "zscaler"
+      },
+      "Rubrik": {
+        "board_token": "rubrik"
+      },
+      "Twilio": {
+        "board_token": "twilio"
+      },
+      "SoFi": {
+        "board_token": "sofitechsolutions"
+      },
+      "GitLab": {
+        "board_token": "gitlab"
+      },
+      "Cloudflare": {
+        "board_token": "cloudflare"
+      },
+      "Elastic": {
+        "board_token": "elastic"
+      },
+      "Asana": {
+        "board_token": "asana"
+      },
+      "Five9": {
+        "board_token": "five9"
+      },
+      "Nebius": {
+        "board_token": "nebius"
+      },
+      "Addepar": {
+        "board_token": "addepar1"
+      },
+      "Precisely": {
+        "board_token": "preciselyusjobs"
+      },
+      "Ping": {
+        "board_token": "pingidentity"
+      },
+      "Payoneer": {
+        "board_token": "payoneer"
+      },
+      "Sumo Logic": {
+        "board_token": "sumologic"
+      },
+      "Anaplan": {
+        "board_token": "anaplan"
+      },
+      "Onestream": {
+        "board_token": "onestream"
+      },
+      "Connectwise": {
+        "board_token": "connectwise"
+      },
+      "Samsara": {
+        "board_token": "samsara"
+      },
+      "Gong": {
+        "board_token": "gongio"
+      },
+      "Verkada": {
+        "board_token": "verkada"
+      },
+      "Motive": {
+        "board_token": "gomotive"
+      },
+      "Airbnb": {
+        "board_token": "airbnb"
+      },
+      "Affirm": {
+        "board_token": "affirm"
+      },
+      "Okta": {
+        "board_token": "okta"
+      },
+      "Box": {
+        "board_token": "boxinc"
+      },
+      "Coinbase": {
+        "board_token": "coinbase"
+      },
+      "Hubspot": {
+        "board_token": "hubspotjobs"
+      },
+      "6sense": {
+        "board_token": "6sense"
+      },
+      "Calendly": {
+        "board_token": "calendly"
+      },
+      "Postscript": {
+        "board_token": "postscript"
+      },
+      "Attentive": {
+        "board_token": "attentive"
+      },
+      "Alloy": {
+        "board_token": "alloy"
+      },
+      "Allego": {
+        "board_token": "allego"
+      },
+      "Branch": {
+        "board_token": "branch"
+      },
+      "SentinalOne": {
+        "board_token": "sentinellabs"
+      },
+      "Figure": {
+        "board_token": "figure"
+      },
+      "SeatGeek": {
+        "board_token": "seatgeek"
+      },
+      "Chainguard": {
+        "board_token": "chainguard"
+      },
+      "Turing": {
+        "board_token": "turing"
+      }
     },
-
     "ashby": {
-      "Ramp": { "board_name": "ramp" },
-      "Marqeta": { "board_name": "marqeta-inc" },
-      "1Password": { "board_name": "1password" },
-      "Snowflake": { "board_name": "snowflake" },
-      "Plaid": { "board_name": "plaid" },
-      "Notion": { "board_name": "notion" },
-      "Zapier": { "board_name": "zapier" },
-      "Snyk": { "board_name": "snyk" },
-      "Vanta": { "board_name": "vanta" },
-      "IronClad": { "board_name": "ironcladhq" },
-      "Webflow": { "board_name": "webflow" },
-      "Doppler": { "board_name": "doppler" },
-      "Lumos": { "board_name": "lumos" },
-      "Telus": { "board_name": "telus-digital" }
+      "Ramp": {
+        "board_name": "ramp"
+      },
+      "Marqeta": {
+        "board_name": "marqeta-inc"
+      },
+      "1Password": {
+        "board_name": "1password"
+      },
+      "Snowflake": {
+        "board_name": "snowflake"
+      },
+      "Plaid": {
+        "board_name": "plaid"
+      },
+      "Notion": {
+        "board_name": "notion"
+      },
+      "Zapier": {
+        "board_name": "zapier"
+      },
+      "Snyk": {
+        "board_name": "snyk"
+      },
+      "Vanta": {
+        "board_name": "vanta"
+      },
+      "IronClad": {
+        "board_name": "ironcladhq"
+      },
+      "Webflow": {
+        "board_name": "webflow"
+      },
+      "Doppler": {
+        "board_name": "doppler"
+      },
+      "Lumos": {
+        "board_name": "lumos"
+      },
+      "Telus": {
+        "board_name": "telus-digital"
+      }
     },
-
     "smartrecruiters": {
-      "ServiceNow": { "company_identifier": "ServiceNow" },
-      "Canva": { "company_identifier": "Canva" },
-      "Arista Networks": { "company_identifier": "AristaNetworks" }
+      "ServiceNow": {
+        "company_identifier": "ServiceNow"
+      },
+      "Canva": {
+        "company_identifier": "Canva"
+      },
+      "Arista Networks": {
+        "company_identifier": "AristaNetworks"
+      }
     },
-
     "lever": {
-      "Saviynt": { "client_name": "saviynt" },
-      "Apryse": { "client_name": "apryse" },
-      "Spotify": { "client_name": "spotify" },
-      "Sophos": { "client_name": "sophos" }
+      "Saviynt": {
+        "client_name": "saviynt"
+      },
+      "Apryse": {
+        "client_name": "apryse"
+      }
     },
-
     "phenom": {
       "Cisco": {
         "portal": "https://careers.cisco.com/global/en/search-results",
         "facets": {
-          "country": ["United States of America"],
-          "type": ["Full time"]
+          "country": [
+            "United States of America"
+          ],
+          "type": [
+            "Full time"
+          ]
         }
       },
-
-      "Chewy": { "portal": "https://careers.chewy.com/us/en/search-results" },
-
-      "BlueYonder": {
-        "portal": "https://careers.blueyonder.com/us/en/search-results",
-        "facets": {
-          "country": ["United States of America"],
-          "remotetype": ["Remote"]
-        }
+      "Chewy": {
+        "portal": "https://careers.chewy.com/us/en/search-results"
       }
     },
-
     "workday": {
       "CrowdStrike": {
         "portal": "https://crowdstrike.wd5.myworkdayjobs.com/wday/cxs/crowdstrike/crowdstrikecareers/jobs"
@@ -179,7 +297,6 @@
         }
       }
     },
-
     "oracle": {
       "Oracle": {
         "host": "eeho.fa.us2.oraclecloud.com",
@@ -190,7 +307,6 @@
       "Fortinet": {
         "host": "edel.fa.us2.oraclecloud.com",
         "site": "CX_2001",
-        "location_id": "300000000361862",
         "posted_within_days": 30
       },
       "JPMorgan Chase": {
@@ -207,7 +323,9 @@
         "posted_within_days": 7
       }
     },
-
+    "apple": {
+      "Apple": {}
+    },
     "atlassian": {
       "Atlassian": {
         "portal": "https://www.atlassian.com/endpoint/careers/listings"
@@ -218,12 +336,6 @@
         "portal": "https://careers.docusign.com/api/jobs"
       }
     },
-    "ibm": {
-      "IBM": { "country": "United States" }
-    },
-    "apple": {
-      "Apple": {}
-    },
     "ey": {
       "EY": {}
     },
@@ -232,6 +344,20 @@
     },
     "slalom": {
       "Slalom": {}
+    },
+    "epic": {
+      "Epic": {}
+    },
+    "ibm": {
+      "IBM": {
+        "country": "United States"
+      }
+    },
+    "deloitte": {
+      "Deloitte": {}
+    },
+    "mckinsey": {
+      "McKinsey": {}
     }
   }
 }
