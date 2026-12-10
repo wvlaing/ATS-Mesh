@@ -8,6 +8,7 @@ import { byText, fmt } from '../lib'
 const ALL = 'All Companies'
 const SECTIONS = [
   ['title', 'Titles'],
+  ['exact', 'Exact titles'],
   ['location', 'Locations'],
 ] as const
 
@@ -345,6 +346,7 @@ export function FiltersTab({ visible, onChanged }: Props) {
             Type
             <select value={type} onChange={(e) => setType(e.target.value)}>
               <option value="title">Title</option>
+              <option value="exact">Exact title</option>
               <option value="location">Location</option>
             </select>
           </label>

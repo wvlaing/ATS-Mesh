@@ -1,7 +1,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import type { UIEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { getJSON, type Job } from '../api'
+import { getJSON, postJSON, type Job } from '../api'
 import { HeaderMenu, type ColumnFilter, type Sort } from '../components/HeaderMenu'
 import { ResizableTable, type Col } from '../components/ResizableTable'
 import { fmt, safeUrl } from '../lib'
@@ -24,12 +24,16 @@ const COLUMNS: JobCol[] = [
   {
     key: 'posted',
     label: 'Posted',
-    width: 60,
+    width: 130,
     firstDir: -1,
     sortLabels: ['Oldest to newest', 'Newest to oldest'],
     listDesc: true,
   },
 ]
+// the button column: nothing to sort or filter, so it isn't one of COLUMNS
+const ACTION: Col = { key: 'action', label: 'Action', width: 90 }
+const TABLE_COLUMNS = [...COLUMNS, ACTION]
+const isData = (c: Col): c is JobCol => c !== ACTION
 
 // the table is paged by posted date: a page is a week of age (page 1 = last 7 days)
 const PAGE_DAYS = 7
@@ -91,6 +95,7 @@ export function HomeTab({ jobsVersion, visible, slots }: Props) {
   const [shown, setShown] = useState(ROW_STEP)
   const [menu, setMenu] = useState<{ key: JobKey; top: number; left: number } | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
+  const [removed, setRemoved] = useState(0)
 
   // (re)read the jobs on load, after a pull finishes, and after a filter edit
   useEffect(() => {
@@ -109,7 +114,7 @@ export function HomeTab({ jobsVersion, visible, slots }: Props) {
     return () => {
       stale = true
     }
-  }, [finished, jobsVersion])
+  }, [finished, jobsVersion, removed])
 
   // lower-cased once per load, so typing in the search box stays quick
   const indexed = useMemo(
@@ -166,6 +171,20 @@ export function HomeTab({ jobsVersion, visible, slots }: Props) {
     const box = e.target as HTMLElement
     const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 600
     if (nearBottom && shown < view.length) setShown(shown + ROW_STEP)
+  }
+
+  async function removeJob(job: Job) {
+    try {
+      await postJSON('/api/filters', {
+        action: 'add',
+        applies_to: job.company,
+        type: 'exact',
+        keyword: job.title,
+      })
+      setRemoved((n) => n + 1)
+    } catch (err) {
+      alert(err instanceof Error ? err.message : String(err))
+    }
   }
 
   function clearFilters() {
@@ -268,14 +287,14 @@ export function HomeTab({ jobsVersion, visible, slots }: Props) {
       {/* the table scrolls inside itself; this catches that without adding a box */}
       <div style={{ display: 'contents' }} onScrollCapture={showMore}>
         <ResizableTable
-          name="jobs"
-          columns={COLUMNS}
-          headProps={(c) => ({
+          name="jobs2"
+          columns={TABLE_COLUMNS}
+          headProps={(c) => !isData(c) ? {} : ({
             className: isFiltered(filters[c.key] ?? NO_FILTER) ? 'filtered' : undefined,
             'aria-sort':
               sort?.key === c.key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none',
           })}
-          renderHead={(c) => (
+          renderHead={(c) => !isData(c) ? <span className="head-main"><span className="head-label">{c.label}</span></span> : (
             <>
               {/* clicking the name sorts (A to Z, then Z to A); the arrow opens the menu */}
               <button
@@ -323,12 +342,22 @@ export function HomeTab({ jobsVersion, visible, slots }: Props) {
                   <td title={job.location}>{job.location}</td>
                   <td title={job.work_mode ?? ''}>{job.work_mode}</td>
                   <td title={job.posted}>{job.posted}</td>
+                  <td>
+                    <button
+                      type="button"
+                      className="remove"
+                      title="Hide this title at this company"
+                      onClick={() => removeJob(job)}
+                    >
+                      remove
+                    </button>
+                  </td>
                 </tr>
               )
             })
           ) : (
             <tr>
-              <td className="empty" colSpan={COLUMNS.length}>
+              <td className="empty" colSpan={TABLE_COLUMNS.length}>
                 {jobs.length
                   ? 'No rows match on this page'
                   : loadFailed

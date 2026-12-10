@@ -6,7 +6,7 @@ import psycopg
 from psycopg import sql
 
 from backend.config import DB_CONNECT, DB_NAME
-from backend.dates import timestamp
+from backend.dates import timestamp, today
 from backend.models import CleanJob, RawJob
 
 TABLES = (
@@ -90,11 +90,16 @@ def delete_company(name: str) -> None:
             con.execute(query.format(sql.Identifier(table)), (name,))
 
 
-def known_ids() -> dict[str, set[str]]:
-    """{company name: the ats_job_ids we already have}"""
+def known_ids(posted_after: str = "") -> dict[str, set[str]]:
+    """{company name: the ats_job_ids we already have}, or with `posted_after`,
+    only the ones dated later than that."""
     known: defaultdict[str, set[str]] = defaultdict(set)
     with connect() as con:
-        rows = con.execute("SELECT company_name, ats_job_id FROM raw_jobs")
+        rows = con.execute(
+            "SELECT company_name, ats_job_id FROM raw_jobs"
+            " WHERE %(after)s = '' OR posted > %(after)s",
+            {"after": posted_after},
+        )
         for company, job_id in rows.fetchall():
             known[company].add(job_id)
     return known
@@ -104,9 +109,10 @@ def save_raw(jobs: list[RawJob]) -> None:
     """Insert new jobs and update ones we have. first_seen never changes, and a
     missing value never replaces one we already had."""
     seen = timestamp()
+    now = today().isoformat()
     rows = [
         (j.ats, j.company_name, j.ats_job_id, j.title, j.url, j.locations,
-         j.posted, seen, j.work_mode)
+         j.posted, seen, j.work_mode, now)
         for j in jobs
     ]  # fmt: skip
     with connect() as con, con.cursor() as cur:
@@ -120,7 +126,9 @@ def save_raw(jobs: list[RawJob]) -> None:
                 title     = excluded.title,
                 url       = excluded.url,
                 locations = excluded.locations,
-                posted    = GREATEST(excluded.posted, raw_jobs.posted),
+                -- a saved future date doesn't outrank a corrected one
+                posted    = GREATEST(excluded.posted, CASE WHEN raw_jobs.posted <= %s
+                                     THEN raw_jobs.posted END),
                 work_mode = COALESCE(NULLIF(excluded.work_mode, ''), raw_jobs.work_mode)
             """,
             rows,

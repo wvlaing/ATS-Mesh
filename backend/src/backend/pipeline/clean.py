@@ -8,6 +8,7 @@ preferences belong in filters.json (see view.py), not here.
 import re
 
 from backend import db
+from backend.dates import today
 from backend.models import CleanJob, RawJob
 from backend.pipeline import places
 
@@ -95,7 +96,8 @@ def clean_job(job: RawJob) -> CleanJob | None:
         url=job.url,
         places=in_us,
         workplace=places.work_mode(job.work_mode) or found.work_mode,
-        posted=job.posted,
+        # a date in the future is a typo on their end: go by first_seen instead
+        posted=job.posted if (job.posted or "") <= today().isoformat() else None,
         first_seen=job.first_seen,
     )
 

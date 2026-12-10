@@ -14,10 +14,14 @@ from backend.dates import today
 from backend.models import CleanJob, Raw
 
 # Keys a company's block in filters.json may use.
-COMPANY_KEYS = {"remove_locations", "exclude_title_words"}
+COMPANY_KEYS = {"remove_locations", "exclude_title_words", "exclude_titles"}
 GLOBAL = "All Companies"  # what the page calls the global_filters block
 # What the page calls each kind of filter -> its key in filters.json.
-TYPE_KEYS = {"title": "exclude_title_words", "location": "remove_locations"}
+TYPE_KEYS = {
+    "title": "exclude_title_words",
+    "exact": "exclude_titles",
+    "location": "remove_locations",
+}
 _LOCK = threading.Lock()  # keeps two edits from overwriting each other
 
 
@@ -35,6 +39,7 @@ class Rules:
 
     remove_locations: frozenset[str] = frozenset()  # normalized places to drop
     title_words: tuple[str, ...] = ()  # casefolded; any one in a title drops the job
+    titles: frozenset[str] = frozenset()  # normalized whole titles to drop
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,10 +51,13 @@ class Filters:
         return self.by_company.get(_norm(name), self.default)
 
 
-def _rules(locations: Iterable[str], words: Iterable[str]) -> Rules:
+def _rules(
+    locations: Iterable[str], words: Iterable[str], titles: Iterable[str]
+) -> Rules:
     return Rules(
         remove_locations=frozenset(_norm(x) for x in locations),
         title_words=tuple(w.casefold() for w in words if w.strip()),
+        titles=frozenset(_norm(t) for t in titles),
     )
 
 
@@ -83,11 +91,12 @@ def remove_company_filters(name: str) -> None:
 
 def load_filters() -> Filters:
     """global_filters apply to every job. Each block in company_filters adds its
-    own remove_locations and exclude_title_words on top of them."""
+    own remove_locations, exclude_title_words and exclude_titles on top of them."""
     data = _read()
     glob: Raw = data.get("global_filters") or {}
     locations: list[str] = glob.get("remove_locations") or []
     words: list[str] = glob.get("exclude_title_words") or []
+    titles: list[str] = glob.get("exclude_titles") or []
 
     by_company: dict[str, Rules] = {}
     for name, block in (data.get("company_filters") or {}).items():
@@ -97,8 +106,9 @@ def load_filters() -> Filters:
         by_company[_norm(name)] = _rules(
             [*locations, *block.get("remove_locations", [])],
             [*words, *block.get("exclude_title_words", [])],
+            [*titles, *block.get("exclude_titles", [])],
         )
-    return Filters(_rules(locations, words), by_company)
+    return Filters(_rules(locations, words, titles), by_company)
 
 
 def age_days(job: CleanJob) -> int | None:
@@ -117,6 +127,8 @@ def passes(job: CleanJob, rules: Rules) -> bool:
     if job.places and not places:
         return False
     job.places = places
+    if {_norm(job.title), _norm(job.original_title)} & rules.titles:
+        return False
     # the original title, so a filter like "(Hybrid)" still works after tidying
     title = (job.original_title or job.title).casefold()
     return not any(word in title for word in rules.title_words)

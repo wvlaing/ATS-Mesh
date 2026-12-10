@@ -14,6 +14,7 @@ import httpx
 from backend import db
 from backend.adapters import ADAPTERS
 from backend.companies import load_companies, save_pull_times
+from backend.dates import today
 from backend.models import Company
 from backend.pipeline import clean
 
@@ -31,6 +32,7 @@ class PullResult:
 async def _pull(full: bool, on_progress: Progress | None) -> PullResult:
     companies = load_companies()
     known = db.known_ids()
+    future = db.known_ids(posted_after=today().isoformat())
     done = new = failed = 0
     times: dict[str, float] = {}
 
@@ -42,7 +44,10 @@ async def _pull(full: bool, on_progress: Progress | None) -> PullResult:
         try:
             adapter = ADAPTERS[company["ats"]](company)
             # A full pull tells the adapter we have nothing, so it never stops early.
-            jobs = await adapter.fetch_jobs(client, set() if full else saved)
+            # Future-dated jobs sit at the top of newest-first sites, so they are
+            # read again and never count towards stopping a refresh.
+            skip = set() if full else saved - future.get(name, set())
+            jobs = await adapter.fetch_jobs(client, skip)
             jobs = list({j.ats_job_id: j for j in jobs}.values())
             # saved company by company, so stopping halfway keeps what finished
             await asyncio.to_thread(db.save_raw, jobs)

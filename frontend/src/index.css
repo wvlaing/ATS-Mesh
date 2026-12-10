@@ -806,3 +806,11 @@ td.section .fold {
 .switch:checked::after {
   transform: translateX(0.8rem);
 }
+
+/* "remove" on a job row: small enough not to make the row taller */
+button.remove {
+  padding: 0 0.4rem;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  cursor: pointer;
+}
